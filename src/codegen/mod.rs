@@ -531,6 +531,12 @@ impl Compiler {
         cname
     }
 
+    /// Another name for an existing C variable (used for repeated `_` placeholders).
+    pub(crate) fn alias_local(&mut self, name: &str, cname: &str, ty: Ty) {
+        let scope = self.frames.last_mut().unwrap().scopes.last_mut().unwrap();
+        scope.insert(name.to_string(), Local { cname: cname.to_string(), ty, mutable: false, owned: false });
+    }
+
     /// A binding that views a value stored somewhere else (loop variables, `peek`).
     pub(crate) fn declare_view(&mut self, name: &str, ty: Ty) -> String {
         let cname = self.declare(name, ty, false);

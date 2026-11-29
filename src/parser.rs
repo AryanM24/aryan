@@ -624,15 +624,22 @@ impl Parser {
             Tok::Str(parts) => ExprKind::Str(self.interp(parts)?),
             Tok::Ident(name) => {
                 let command = matches!(name.as_str(), "say" | "shout" | "whisper" | "print" | "ask");
-                let starts_value = matches!(
-                    self.peek(),
-                    Tok::Str(_) | Tok::Int(_) | Tok::Float(_) | Tok::Ident(_) | Tok::Yep | Tok::Nope | Tok::Nothing | Tok::LBracket | Tok::Not
-                );
+                // a space after the name: `say (1 + 2) * 3` prints 9, `say(1)` is a normal call
+                let spaced = self.pos().col > pos.col + name.chars().count();
+                let glued_minus = self.at(&Tok::Minus) && self.toks[self.i + 1].pos.col == self.pos().col + 1;
+                let starts_value = match self.peek() {
+                    Tok::Str(_) | Tok::Int(_) | Tok::Float(_) | Tok::Ident(_) | Tok::Yep | Tok::Nope | Tok::Nothing
+                    | Tok::LBracket | Tok::LBrace | Tok::Not | Tok::Pipe => true,
+                    Tok::LParen => spaced,
+                    Tok::Minus => spaced && glued_minus,
+                    _ => false,
+                };
                 if command && starts_value && self.same_line() {
-                    let mut args = vec![self.ternary()?];
+                    // each argument is a full expression, so `say xs |> sum` works
+                    let mut args = vec![self.expr()?];
                     while self.at(&Tok::Comma) && self.same_line() {
                         self.advance();
-                        args.push(self.ternary()?);
+                        args.push(self.expr()?);
                     }
                     ExprKind::Call(name, args)
                 } else if self.at(&Tok::LParen) && self.same_line() {
@@ -648,10 +655,12 @@ impl Parser {
                 }
             }
             Tok::LParen => {
-                let saved = self.no_struct;
+                let (saved, saved_cond) = (self.no_struct, self.in_cond);
                 self.no_struct = false;
+                self.in_cond = true;
                 let e = self.expr()?;
                 self.no_struct = saved;
+                self.in_cond = saved_cond;
                 self.expect(Tok::RParen, "to close the `(`")?;
                 return Ok(e);
             }
@@ -717,8 +726,10 @@ impl Parser {
 
     fn args(&mut self) -> R<Vec<Expr>> {
         self.expect(Tok::LParen, "")?;
-        let saved = self.no_struct;
+        let (saved, saved_cond) = (self.no_struct, self.in_cond);
         self.no_struct = false;
+        // nothing can be assigned inside an argument list, so `xs.filter(_ = 3)` means equals
+        self.in_cond = true;
         let mut v = Vec::new();
         while !self.at(&Tok::RParen) {
             let mut arg = self.expr()?;
@@ -738,6 +749,7 @@ impl Parser {
         }
         self.expect(Tok::RParen, "to close the argument list")?;
         self.no_struct = saved;
+        self.in_cond = saved_cond;
         Ok(v)
     }
 

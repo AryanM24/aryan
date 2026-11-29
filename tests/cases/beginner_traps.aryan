@@ -1,0 +1,11 @@
+x = 4
+say (1 + 2) * 3
+say -x
+say {"a": 1}
+xs = [1, 2, 3]
+say xs |> sum
+say xs.filter(_ = 2)
+say xs.map(_ * _)
+say reduce(xs, 0, _ + _)
+say(5)
+say (x = 4)

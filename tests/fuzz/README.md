@@ -26,9 +26,9 @@ It needs only python3 and the standard library. The exit code is nonzero if any 
 
 ## What happens on a failure
 
-A failure is a compile error, a crash or panic, a timeout, or stdout that differs from the oracle. The program is written to `tests/fuzz/failures/` as `sSEED_iN.ary`, along with `.expected` and `.actual` files. That folder is ignored by git.
+A failure is a compile error, a crash or panic, a timeout, or stdout that differs from the oracle. The program is written to `tests/fuzz/failures/` as `sSEED_iN.aryan`, along with `.expected` and `.actual` files. That folder is ignored by git.
 
-Then the reducer runs. It deletes one top-level statement at a time, asks the oracle for the new expected output, and keeps the deletion if the program still fails in the same way. It repeats until nothing more can be removed and writes `sSEED_iN.min.ary` and `.min.expected`.
+Then the reducer runs. It deletes one top-level statement at a time, asks the oracle for the new expected output, and keeps the deletion if the program still fails in the same way. It repeats until nothing more can be removed and writes `sSEED_iN.min.aryan` and `.min.expected`.
 
 ## How the oracle works
 

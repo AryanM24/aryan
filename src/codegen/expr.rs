@@ -553,6 +553,12 @@ impl Compiler {
         want_ret: Option<&Ty>,
         pos: Pos,
     ) -> R<(String, Ty)> {
+        // `xs.map(_ * _)` squares: with one value expected, every `_` means that one value
+        let collapse = want_ps.is_some_and(|wp| wp.len() == 1)
+            && params.len() > 1
+            && params.iter().all(|p| p.name.starts_with("__p") && p.ty.is_none());
+        let all_params = params;
+        let params = if collapse { &all_params[..1] } else { all_params };
         if let Some(wp) = want_ps {
             if wp.len() != params.len() {
                 return Err(ge(
@@ -590,6 +596,11 @@ impl Compiler {
         for (p, t) in params.iter().zip(&ptys) {
             let cn = self.declare(&p.name, t.clone(), false);
             pdecl.push(format!("{} {cn}", self.cty(t)?));
+            if collapse {
+                for extra in &all_params[1..] {
+                    self.alias_local(&extra.name, &cn, t.clone());
+                }
+            }
         }
         let (bc, bt) = self.expr(body, want_ret.filter(|t| **t != Ty::Void))?;
         let (bc, rt) = match want_ret {
