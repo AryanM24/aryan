@@ -25,7 +25,7 @@ Conventions:
 
 ### 1.1 Source text
 
-A source file is UTF-8 text, read as a sequence of Unicode characters. Whitespace is any
+A source file (extension `.aryan`; `.ary` is still accepted) is UTF-8 text, read as a sequence of Unicode characters. Whitespace is any
 character for which Rust's `char::is_whitespace` is true. It separates tokens and is
 otherwise ignored, except for the newline rule in 1.7.
 
@@ -42,23 +42,38 @@ Identifiers are ASCII only. A non-ASCII letter outside a string is a compile err
 ("doesn't know the symbol"). The single character `_` is a legal identifier token. It is
 used by placeholder lambdas (3.4) and as the "no name" in `peek _ = ...`.
 
-Keywords (21), which can never be used as names:
+Keywords (22 spellings of 21 words plus aliases), which can never be used as names:
 
 ```
 spell summon brew yeet perhaps otherwise spin chant in bail skip
 yep nope nothing oops try peek critter and or not
 ```
 
+Plain-English aliases, handled in the lexer (they produce the same token as the Aryan word):
+
+| alias | same as | alias | same as |
+|---|---|---|---|
+| `if` | `perhaps` | `return` | `yeet` |
+| `else` | `otherwise` | `break` | `bail` |
+| `while` | `spin` | `continue` | `skip` |
+| `for` | `chant` | `true` / `false` | `yep` / `nope` |
+| `fn` | `spell` | | |
+
+Two words have no Aryan twin and are keywords of their own: `elif` (`elif c B` is
+`otherwise perhaps c B`) and `is` (comparison, 2.4). So `if`, `else`, `elif`, `while`, `for`,
+`return`, `break`, `continue`, `true`, `false`, `fn` and `is` cannot be used as names either.
+
 Builtin names (`len`, `sum`, ...) are ordinary identifiers, not keywords. A user spell with
 the same name as a builtin shadows it completely (a user `spell len(x: int)` makes
 `"abc".len` call the user spell and fail to type check).
 
-"Habit words" from other languages are rejected by the parser when they appear where a name
-or statement is expected: `let var const mut fn func def function return if else elif while
-loop for break continue struct class match switch raise throw`. They are not keywords in the
-lexer, but in practice they cannot be used as variable names, because every use is an error.
-(`true`, `false`, `null`, `print` and a few others are only mentioned in "unknown name"
-hints.)
+A few "habit words" from other languages (`let var const mut func def function struct class
+match switch raise throw`) are ordinary identifiers to the lexer. The parser rejects them
+only at the start of a statement when the next token is an identifier (`let x = 5`). Anywhere
+else they are plain names, so `var = 7` or `let + 1` are fine.
+
+The contextual words `to`, `times`, `repeat`, `say`, `print`, `ask` are identifiers too;
+they only have special meaning in the positions described in 2.5.
 
 Names beginning with `__p`, `__a`, `__b` or `__l` are used internally (placeholder
 parameters, wrappers around named spells, temporaries). Do not use them.
@@ -128,7 +143,7 @@ Notes:
 
 ### 1.6 Token summary
 
-`int`, `float`, `str` (with interpolation parts), identifier, the 21 keywords, the
+`int`, `float`, `str` (with interpolation parts), identifier, the keywords and aliases (above), the
 punctuation above, and end of file.
 
 ### 1.7 The same-line rule (newlines)
@@ -186,9 +201,9 @@ level; a `spell` inside a block is an error, and `critter` inside a block is a p
 ```
 critter_def = "critter" IDENT "{" { IDENT ":" type [ "," ] } "}" ;
 
-spell_def   = "spell" IDENT [ "(" [ param { "," param } [ "," ] ] ")" ]
+spell_def   = ( "spell" | "fn" ) IDENT [ "(" [ param { "," param } [ "," ] ] ")" ]
               [ "->" type ]
-              ( block | "=>" expr ) ;
+              ( block | "=>" expr | "=" expr ) ;
 param       = IDENT ":" type ;
 ```
 
@@ -214,13 +229,16 @@ result of a map. A spell type without `->` returns no value.
 ### 2.3 Statements
 
 ```
-block   = "{" { stmt } "}" ;
+block   = "{" { stmt } "}"
+        | ":" stmt                      (* one statement on the same line *)
+        | ":" stmt { stmt } ;           (* statements on later lines, indented deeper *)
 
 stmt    = let | assign | exprstmt | yeet | oops | if | while | for
         | "bail" | "skip" | peek ;
 
 let     = ( "summon" | "brew" ) IDENT [ ":" type ] ( "=" | ":=" ) expr
-        | IDENT ":=" expr ;
+        | IDENT ":=" expr
+        | IDENT ":" type "=" expr ;       (* mutable, typed *)
 
 assign  = expr assign_op expr ;
 assign_op = "=" | "+=" | "-=" | "*=" | "/=" | "%=" ;
@@ -229,7 +247,8 @@ exprstmt = expr ;
 yeet    = "yeet" [ expr ] ;           (* value present iff on the same line, not "}" *)
 oops    = "oops" expr ;
 
-if      = "perhaps" cond block [ "otherwise" ( if | block ) ] ;
+if      = "perhaps" cond block [ "otherwise" ( if | block ) | "elif" cond block ... ] ;
+repeat  = "repeat" cond [ "times" ] block ;    (* "repeat" not followed by "(" *)
 while   = "spin" cond block ;
 for     = "chant" IDENT [ "," IDENT ] "in" cond block ;
 peek    = "peek" IDENT "=" cond block [ "otherwise" [ IDENT ] block ] ;
@@ -245,6 +264,8 @@ peek    = "peek" IDENT "=" cond block [ "otherwise" [ IDENT ] block ] ;
   parentheses, brackets, map literals, call arguments, index brackets and lambda bodies.
   It is not switched off inside the branches of a `?:` that is not parenthesised.
   Parenthesise a critter literal in a condition: `perhaps (P { x: 1 }).x == 1 { ... }`.
+- Inside a `cond` (including everything nested in parentheses, but not inside blocks), a
+  single `=` at comparison level means `==`: `if x = 5:` is `if x == 5:`.
 - `peek` uses `=` only (not `:=`). After `otherwise`, an identifier before the block names
   the error value.
 
@@ -260,9 +281,9 @@ unless stated.
 | 3 | `or` | left | |
 | 4 | `and` | left | |
 | 5 | `not` (prefix) | right | its operand is a level 6 expression, so `not a == b` is `not (a == b)` |
-| 6 | `==` `!=` `<` `<=` `>` `>=` `in` | left | same level, so `a < b < c` is `(a < b) < c` |
+| 6 | `==` `!=` `<` `<=` `>` `>=` `in` `is` `is not` (and `=` inside a `cond`) | left | same level, so `a < b < c` is `(a < b) < c`; `a is b` is `a == b`, `a is not b` is `a != b` |
 | 7 | `??` | right | tighter than comparisons: `x ?? 0 > 2` is `(x ?? 0) > 2` |
-| 8 | `..` `..=` | none | at most one per expression; operands are level 9 |
+| 8 | `..` `..=` `to` | none | at most one per expression; operands are level 9; `a to b` (same line) is `a..=b` |
 | 9 | `+` `-` `++` | left | `-` is binary only on the same line |
 | 10 | `*` `/` `%` | left | |
 | 11 | prefix `-` `try` (and `not` in operand position) | right | operand is a level 11 expression |
@@ -289,12 +310,16 @@ expr_postfix = primary { "." IDENT [ args ]      (* args must start on the same 
 index   = expr | ".." [ expr ] | "..=" [ expr ] ;   (* "a..b", "a..", "..b", ".." all allowed *)
 
 primary = INT | FLOAT | STRING | "yep" | "nope" | "nothing"
-        | IDENT [ args | struct_lit ]
+        | IDENT [ args | struct_lit | command_args ]
         | "(" expr ")"
         | "[" [ expr { "," expr } [ "," ] ] "]"                     (* list *)
         | "{" [ expr ":" expr { "," expr ":" expr } [ "," ] ] "}"   (* map; "{}" is an empty map *)
         | "|" [ param_l { "," param_l } ] "|" ternary_level_expr     (* lambda *)
         ;
+command_args = ternary { "," ternary } ;
+              (* only for the names say shout whisper print ask, when the next token is on
+                 the same line and starts a value: string, number, identifier, yep nope
+                 true false nothing, "[", or "not" *)
 param_l = IDENT [ ":" type ] ;
 args    = "(" [ expr { "," expr } [ "," ] ] ")" ;
 struct_lit = "{" { IDENT [ ":" expr ] [ "," ] } "}" ;    (* shorthand "P { x, y }" *)
@@ -419,8 +444,65 @@ nothing when used as a statement.
   (5.3).
 - A string with interpolations is a concatenation of its parts. Each embedded expression is
   converted to text as in `str(e)`.
+- The beginner-friendly surface syntax is described in 3.8.
 - `chant i in a..b` and `chant i in a..=b`, with a literal two-ended range as the iterable,
   loop over integers directly without building a list.
+
+### 3.8 Beginner layer
+
+Release 1.2 adds a layer of surface syntax so that short programs read like plain English or
+like Python. It is purely syntactic: every form below is rewritten by the lexer or parser into
+the core forms above, and the type system and run time are unchanged.
+
+- **Aliases.** `if else elif while for return break continue true false fn` (1.2).
+  `elif c B` is `otherwise perhaps c B`.
+- **Colon blocks.** A block may be `:` instead of `{ ... }`. After the `:`, either one
+  statement on the same line, or statements on the following lines. The indentation of the
+  line holding the `:` is the column of its first token. The block consists of the
+  statements whose first tokens are at a column greater than that, and ends at the first
+  token at that column or less (or at end of file). An empty colon block is an error
+  ("expected an indented block after `:`"). Both block forms can be mixed in one file. No
+  tab or space counting is done beyond token columns.
+- **Comparison words.** In a condition (the part parsed as `cond`: `if`/`while`/`elif`
+  conditions, the iterable of `for`, the value of `peek`, the count of `repeat`), a single
+  `=` at comparison level means `==`. Anywhere, `a is b` is `a == b` and `a is not b` is
+  `a != b`, at comparison level (same precedence and associativity as `==`).
+- **Inclusive ranges.** `a to b`, with `to` on the same line as `a`, at range level, is
+  `a..=b`. `to` is otherwise an ordinary name.
+- **Typed variable.** `x: T = e` declares a mutable variable of type `T`, like
+  `brew x: T = e`.
+- **Implicit declaration.** A plain assignment `x = e` where no variable `x` is in scope
+  and `x` is not a user spell declares a mutable `x` in the current block, like
+  `brew x = e`. If `x` exists, it is the ordinary assignment (and needs a mutable `x`).
+  Such a variable ends with its block, like any other, and a later use of the name outside
+  the block gives an "unknown name" error with a hint that the name was created in a block
+  that has ended. (Compound `x += e` does not declare.)
+- **Repeat.** `repeat N [times] B` is `chant __repeat in 0..N B`. `repeat` is special only
+  when not followed by `(`, so the builtin `repeat(s, n)` still works. The count `N` is a
+  `cond` expression, so `repeat 3 times:` parses.
+- **Short spells.** `fn f(x: int) = e` is `spell f(x: int) => e`. The `=` form also works
+  after `spell`. The parameter list may be omitted when empty.
+- **Commands without parentheses.** In an expression, when one of the names `say`, `shout`,
+  `whisper`, `print`, `ask` is followed, on the same line, by a token that starts a value
+  (string, int, float, identifier, `yep`/`nope`/`true`/`false`, `nothing`, `[`, `not`),
+  the rest of the line is a comma-separated list of ternary-level expressions used as the
+  call arguments: `say "total", n + 1` is `say("total", n + 1)`. Note `-` or `(` after the
+  name do not start a command (`say (1)` is an ordinary call). A bare `say` with nothing
+  after it is just a name, not a call.
+- **Habit words.** `let var const mut func def function struct class match switch raise
+  throw` give their "that isn't aryan" error only at the start of a statement when followed
+  by an identifier. Elsewhere they are ordinary names.
+
+Typing and run time of the commands (they are builtins, 4.5):
+
+- `say`, `shout`, `print` take any number of arguments of any showable type (anything but
+  `!T` and void), convert each by the display rules (5.8), join them with single spaces
+  and print them followed by a newline. `whisper` does the same without the newline. With
+  no arguments, `shout()` prints an empty line, `whisper()` prints nothing. The type is
+  void.
+- `ask(prompt)` (`prompt` optional, any showable value) prints the prompt without a newline
+  and returns the next line of input as a `str`, or `""` at end of input. Its type is
+  `ask : (any?) -> str`, in contrast to `input() -> ?str`.
 
 ---
 
@@ -538,6 +620,9 @@ declared with `brew`. The path may go through fields, list indexes and map index
 depth (`grid[i][j] += 1`, `p.tags[0] = "z"`). Parameters, loop variables, `peek` binders
 and captured variables are immutable, so they cannot be roots. Assigning to the root of a
 non-place (`f().x = 1`) is an error.
+
+An assignment `x = e` with a bare variable target that is not in scope (and not a spell)
+is not an error. It declares `x` as in `brew x = e` (3.8).
 
 Place typing for indexes: `p[i]` for a list needs `i : int` and gives the element type. For
 a map it needs `i ⇒ κ` and gives the value type `τ` (not `?τ`). Assigning to `m[k]` creates
@@ -1160,7 +1245,8 @@ arguments. For the complete list see `stdlib.md`. `T`, `A`, `R` are element type
 
 | builtin | type | notes |
 |---|---|---|
-| `shout(x)`, `whisper(x)` | `any -> void` | `x` may not be a `!τ`; 0 arguments prints an empty line / nothing |
+| `shout(...)`, `say`, `print`, `whisper` | `any, ..., any -> void` | any number of arguments, none may be `!τ`; shown joined by spaces; `whisper` prints no newline |
+| `ask(prompt)` | `any? -> str` | prints the prompt, returns the line read, `""` at end of input |
 | `str(x)`, `to_json(x)` | `any -> str` | |
 | `len(x)` | `str, [T] or {K:V} -> int` | characters for `str` |
 | `push(xs, v)` | `place [T], T -> void` | `v ⇒ T`; `xs` must be a `brew` place |

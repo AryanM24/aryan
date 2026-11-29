@@ -27,7 +27,8 @@ jobs:
         shell: bash
         run: |
           set -e
-          for f in examples/*.aryan; do
+          shopt -s nullglob
+          for f in examples/*.aryan examples/learn/*.aryan; do
             target/release/aryan check "$f"
           done
 
