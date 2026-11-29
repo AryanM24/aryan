@@ -252,23 +252,23 @@
       "patterns": [
         {
           "name": "keyword.declaration.aryan",
-          "match": "\\b(?:spell|summon|brew|critter)\\b"
+          "match": "\\b(?:spell|fn|summon|brew|critter)\\b"
         },
         {
           "name": "keyword.control.conditional.aryan",
-          "match": "\\b(?:perhaps|otherwise|peek)\\b"
+          "match": "\\b(?:perhaps|otherwise|if|else|elif|peek)\\b"
         },
         {
           "name": "keyword.control.loop.aryan",
-          "match": "\\b(?:spin|chant|bail|skip)\\b"
+          "match": "\\b(?:spin|chant|while|for|repeat|times|bail|break|skip|continue)\\b"
         },
         {
           "name": "keyword.control.flow.aryan",
-          "match": "\\b(?:yeet|oops|try)\\b"
+          "match": "\\b(?:yeet|return|oops|try)\\b"
         },
         {
           "name": "keyword.operator.word.aryan",
-          "match": "\\b(?:and|or|not|in)\\b"
+          "match": "\\b(?:and|or|not|in|is|to)\\b"
         }
       ]
     },
@@ -276,11 +276,11 @@
       "patterns": [
         {
           "name": "constant.language.boolean.true.aryan",
-          "match": "\\byep\\b"
+          "match": "\\b(?:yep|true)\\b"
         },
         {
           "name": "constant.language.boolean.false.aryan",
-          "match": "\\bnope\\b"
+          "match": "\\b(?:nope|false)\\b"
         },
         {
           "name": "constant.language.nothing.aryan",
@@ -308,11 +308,11 @@
         },
         {
           "name": "support.function.builtin.aryan",
-          "match": "\\b(?:sort_by_desc|parse_float|starts_with|append_file|skill_issue|touch_grass|its_giving|random_int|percentile|write_file|read_lines|vibe_check|parse_int|is_number|ends_with|pad_right|sort_desc|nest_list|normalize|read_file|parse_csv|to_float|contains|pad_left|zip_with|index_of|linspace|group_by|variance|read_csv|whisper|to_json|type_of|replace|reverse|sort_by|flatten|product|highkey|unbased|to_int|random|repeat|filter|select|reject|reduce|unique|median|stddev|argmin|argmax|cumsum|values|remove|to_csv|exists|Tatted|no_cap|lowkey|shout|floor|round|log10|clamp|upper|lower|split|words|lines|chars|fixed|clear|first|count|chunk|range|tally|table|input|clock|sleep|sigma|based|ratio|sqrt|ceil|even|seed|trim|join|find|push|last|fold|scan|each|sort|take|drop|fill|nest|mean|diff|keys|bars|args|exit|bruh|goat|flop|cook|mog|aura|str|abs|log|exp|sin|cos|tan|odd|pow|min|max|gcd|lcm|len|ord|chr|pop|get|map|any|all|sum|dot|has|env|now|mid|sus|yap|bet|pi|fr)\\b(?=\\s*\\()"
+          "match": "\\b(?:sort_by_desc|parse_float|starts_with|append_file|skill_issue|touch_grass|its_giving|random_int|percentile|write_file|read_lines|vibe_check|parse_int|is_number|ends_with|pad_right|sort_desc|nest_list|normalize|read_file|parse_csv|to_float|contains|pad_left|zip_with|index_of|linspace|group_by|variance|read_csv|whisper|print|to_json|type_of|replace|reverse|sort_by|flatten|product|highkey|unbased|to_int|random|repeat|filter|select|reject|reduce|unique|median|stddev|argmin|argmax|cumsum|values|remove|to_csv|exists|Tatted|no_cap|lowkey|shout|say|ask|floor|round|log10|clamp|upper|lower|split|words|lines|chars|fixed|clear|first|count|chunk|range|tally|table|input|clock|sleep|sigma|based|ratio|sqrt|ceil|even|seed|trim|join|find|push|last|fold|scan|each|sort|take|drop|fill|nest|mean|diff|keys|bars|args|exit|bruh|goat|flop|cook|mog|aura|str|abs|log|exp|sin|cos|tan|odd|pow|min|max|gcd|lcm|len|ord|chr|pop|get|map|any|all|sum|dot|has|env|now|mid|sus|yap|bet|pi|fr)\\b(?=\\s*\\()"
         },
         {
           "name": "support.function.builtin.aryan",
-          "match": "(?<=\\.|\\|>\\s)\\s*(?:sort_by_desc|parse_float|starts_with|append_file|skill_issue|touch_grass|its_giving|random_int|percentile|write_file|read_lines|vibe_check|parse_int|is_number|ends_with|pad_right|sort_desc|nest_list|normalize|read_file|parse_csv|to_float|contains|pad_left|zip_with|index_of|linspace|group_by|variance|read_csv|whisper|to_json|type_of|replace|reverse|sort_by|flatten|product|highkey|unbased|to_int|random|repeat|filter|select|reject|reduce|unique|median|stddev|argmin|argmax|cumsum|values|remove|to_csv|exists|Tatted|no_cap|lowkey|shout|floor|round|log10|clamp|upper|lower|split|words|lines|chars|fixed|clear|first|count|chunk|range|tally|table|input|clock|sleep|sigma|based|ratio|sqrt|ceil|even|seed|trim|join|find|push|last|fold|scan|each|sort|take|drop|fill|nest|mean|diff|keys|bars|args|exit|bruh|goat|flop|cook|mog|aura|str|abs|log|exp|sin|cos|tan|odd|pow|min|max|gcd|lcm|len|ord|chr|pop|get|map|any|all|sum|dot|has|env|now|mid|sus|yap|bet|pi|fr)\\b"
+          "match": "(?<=\\.|\\|>\\s)\\s*(?:sort_by_desc|parse_float|starts_with|append_file|skill_issue|touch_grass|its_giving|random_int|percentile|write_file|read_lines|vibe_check|parse_int|is_number|ends_with|pad_right|sort_desc|nest_list|normalize|read_file|parse_csv|to_float|contains|pad_left|zip_with|index_of|linspace|group_by|variance|read_csv|whisper|print|to_json|type_of|replace|reverse|sort_by|flatten|product|highkey|unbased|to_int|random|repeat|filter|select|reject|reduce|unique|median|stddev|argmin|argmax|cumsum|values|remove|to_csv|exists|Tatted|no_cap|lowkey|shout|say|ask|floor|round|log10|clamp|upper|lower|split|words|lines|chars|fixed|clear|first|count|chunk|range|tally|table|input|clock|sleep|sigma|based|ratio|sqrt|ceil|even|seed|trim|join|find|push|last|fold|scan|each|sort|take|drop|fill|nest|mean|diff|keys|bars|args|exit|bruh|goat|flop|cook|mog|aura|str|abs|log|exp|sin|cos|tan|odd|pow|min|max|gcd|lcm|len|ord|chr|pop|get|map|any|all|sum|dot|has|env|now|mid|sus|yap|bet|pi|fr)\\b"
         }
       ]
     },

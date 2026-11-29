@@ -119,7 +119,9 @@ fn errors_are_rejected_with_expected_message() {
 #[test]
 fn examples_type_check() {
     let mut failures = Vec::new();
-    for path in files_in("examples") {
+    let mut all = files_in("examples");
+    all.extend(files_in("examples/learn"));
+    for path in all {
         let out = aryan().arg("check").arg(&path).output().expect("failed to launch aryan");
         if !out.status.success() {
             failures.push(format!(

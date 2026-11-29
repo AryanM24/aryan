@@ -10,12 +10,12 @@ endif
 syn keyword aryanTodo contained TODO FIXME XXX NOTE
 syn match aryanComment "#.*$" contains=aryanTodo,@Spell
 
-syn keyword aryanDeclaration spell summon brew critter
-syn keyword aryanConditional perhaps otherwise peek
-syn keyword aryanRepeat spin chant bail skip
-syn keyword aryanFlow yeet oops try
-syn keyword aryanOperatorWord and or not in
-syn keyword aryanBoolean yep nope
+syn keyword aryanDeclaration spell fn summon brew critter
+syn keyword aryanConditional perhaps otherwise if else elif peek
+syn keyword aryanRepeat spin chant while for repeat times bail break skip continue
+syn keyword aryanFlow yeet return oops try
+syn keyword aryanOperatorWord and or not in is to
+syn keyword aryanBoolean yep nope true false
 syn keyword aryanNothing nothing
 syn keyword aryanType int float bool str
 
@@ -28,7 +28,7 @@ syn match aryanFuncDef "\<spell\s\+\zs[A-Za-z_][A-Za-z0-9_]*"
 syn match aryanCritterDef "\<critter\s\+\zs[A-Z][A-Za-z0-9_]*"
 
 " Builtins
-syn keyword aryanBuiltin shout whisper str to_json parse_int parse_float to_float to_int
+syn keyword aryanBuiltin shout say print ask whisper str to_json parse_int parse_float to_float to_int
 syn keyword aryanBuiltin is_number type_of abs sqrt floor ceil round log log10 exp sin cos
 syn keyword aryanBuiltin tan even odd pow min max clamp gcd lcm pi random random_int seed
 syn keyword aryanBuiltin len upper lower trim split words lines chars join contains
