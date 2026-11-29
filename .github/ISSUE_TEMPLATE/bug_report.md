@@ -14,7 +14,7 @@ A clear description of the bug.
 ## Program
 
 ```aryan
-# the smallest .ary program that shows the problem
+# the smallest .aryan program that shows the problem
 ```
 
 ## Expected
@@ -27,7 +27,7 @@ What happened instead. Please paste the whole error output.
 
 ## Does it happen with `--safe`?
 
-Run `aryan run --safe file.ary` and say whether the output is different or a sanitizer report appears. Paste the report if there is one.
+Run `aryan run --safe file.aryan` and say whether the output is different or a sanitizer report appears. Paste the report if there is one.
 
 ## Environment
 

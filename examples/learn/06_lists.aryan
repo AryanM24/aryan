@@ -1,0 +1,25 @@
+# Lesson 6: a list holds many values in order.
+
+scores = [72, 95, 88, 61, 79]
+say scores
+say "how many:", scores.len
+say "first:", scores[0]
+say "last:", scores[-1]
+say "middle three:", scores[1..4]
+
+scores.push(100)
+say "after push:", scores
+
+say "sorted:", scores.sort
+say "biggest:", scores.max ?? 0
+say "total:", scores.sum
+say "average:", fixed(scores.mean, 1)
+
+for s in scores:
+    if s >= 90: say s, "is an A"
+
+names: [str] = []
+names.push("Ada")
+names.push("Alan")
+say names
+say names.join(" and ")

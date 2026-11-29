@@ -1,11 +1,11 @@
 # Compiler Internals
 
-This is how `aryan` turns a `.ary` file into a native binary. It is a map for people who want to read or change the compiler, not a specification. The grammar and typing rules are in [semantics.md](semantics.md), and when this page and the source disagree, the source is right. I checked every C snippet below against what `aryan emit` prints for a real program.
+This is how `aryan` turns a `.aryan` file into a native binary. It is a map for people who want to read or change the compiler, not a specification. The grammar and typing rules are in [semantics.md](semantics.md), and when this page and the source disagree, the source is right. I checked every C snippet below against what `aryan emit` prints for a real program.
 
 ## The pipeline
 
 ```
- file.ary
+ file.aryan
     |
     v
  lexer.rs        text -> tokens
@@ -32,13 +32,13 @@ This is how `aryan` turns a `.ary` file into a native binary. It is a map for pe
 
 | File | Job |
 |---|---|
-| `src/main.rs` | The CLI: `run`, `build`, `emit`, `check`, `-e`, `repl`, and `--safe`. It drives the pipeline and invokes the C compiler. |
+| `src/main.rs` | The CLI: `run`, `build`, `emit`, `check`, `new`, `help`, `-e`, `repl`, and `--safe`. With no arguments it starts the REPL, and a first word that is not a command is treated as a file to run (and rejected with a friendly message if no such file exists). It drives the pipeline and invokes the C compiler. |
 | `src/repl.rs` | The interactive prompt. It keeps the session as a growing program, recompiles it for every entry, and prints only the new output. |
-| `src/lexer.rs` | Turns source text into tokens. It handles newline-separated statements, string interpolation, and the rule that `(`, `[`, and a binary `-` must stay on the same line as what comes before them. |
-| `src/parser.rs` | A recursive-descent parser that produces the AST. It also turns `_` placeholders into lambdas and `\|>` pipelines into calls. |
+| `src/lexer.rs` | Turns source text into tokens. It handles newline-separated statements, string interpolation, and the rule that `(`, `[`, and a binary `-` must stay on the same line as what comes before them. It is also where the plain-English keywords become the playful ones (see [below](#the-plain-english-layer)). |
+| `src/parser.rs` | A recursive-descent parser that produces the AST. It also turns `_` placeholders into lambdas and `\|>` pipelines into calls, finds the end of colon blocks by indentation, and reads `say`-style commands without brackets. |
 | `src/ast.rs` | The AST node definitions. |
 | `src/types.rs` | The type representation (`int`, `float`, `bool`, `str`, critters, `[T]`, `{K: V}`, `?T`, `!T`, function types) and helpers. |
-| `src/error.rs` | Compile errors with locations, carets, and hints, including the "did you mean" and the habit hints. |
+| `src/error.rs` | Compile errors with locations, carets, and hints, including the "did you mean" and the habit hints (`let`, `var`, `def`, `class`, `null`, and so on). |
 | `src/codegen/mod.rs` | The driver for checking plus emission: scopes, spells, statements, script mode, `main`, and the copy-on-write bookkeeping (`retain`). |
 | `src/codegen/expr.rs` | Expressions: operators, vectorization, indexing, slicing, `try`, `??`, lambdas. |
 | `src/codegen/builtins.rs` | One entry per builtin: its types and the C it lowers to. |
@@ -53,11 +53,39 @@ This is how `aryan` turns a `.ary` file into a native binary. It is a map for pe
 
 The runtime files are pasted at the top of every compiled program in the order `core, list, map, text, data, io, jokes`. Every function is `static` and prefixed with `ar_`, so a generated program is one self-contained C translation unit that depends only on libc and libm, and the C compiler is free to inline anything and delete what you do not use.
 
+## The plain-English layer
+
+Version 1.2 added a beginner-friendly surface to the language, and almost all of it lives in the lexer and the parser, so the code generator mostly sees the same AST that it saw in 1.1. It changed in three small places: plain assignment can declare a variable, `say` and `ask` are builtins that take any number of arguments, and the "created inside a block" hint.
+
+**Keyword aliases (`lexer.rs`).** The function `keyword` maps a word to a token. The plain-English words map to the same tokens as the playful ones, so the rest of the compiler cannot tell them apart:
+
+```
+perhaps, if            Perhaps        spin, while       Spin
+otherwise, else        Otherwise      chant, for        Chant
+spell, fn              Spell          yeet, return      Yeet
+bail, break            Bail           skip, continue    Skip
+yep, true              Yep            nope, false       Nope
+```
+
+`elif` and `is` are new tokens (`Elif` and `Is`), because they have no old equivalent. `else if` is `Otherwise` followed by `Perhaps`, which is also what `otherwise perhaps` has always been, and `if_stmt` also accepts `Elif` in that position as a shorthand for the same thing. Words like `say`, `ask`, `repeat`, and `times` are not keywords at all. They stay ordinary identifiers, and the parser gives them meaning only where they appear in the right position, so a variable can still be called `times`.
+
+**Colon blocks (`parser.rs`).** Wherever the parser used to need a `{`, it now accepts a `:` too (`block` calls `colon_block`). There are no indent or dedent tokens, because the lexer does not track indentation. Instead `colon_block` looks at the column where the line holding the colon starts, using `line_indent`. If the next token is on the same line as the colon, the block is that one statement. Otherwise the block is every following statement whose first token sits at a column greater than that indentation, and it ends at the first token that does not (or at the end of the file). An empty block is an error with the hint "put the code on the same line, or on the next lines indented a bit more". Braces still work, and the two can be mixed in one file because both forms return the same `Block`. The cost of finding blocks this way is that the parser trusts columns and never sees an indentation error as such, so a badly indented block shows up as a different error further down, and it is not as precise as Python's.
+
+**`=` inside a condition (`in_cond`).** The parser has a boolean field, `in_cond`, that `cond()` sets while it parses the expression after `if`, `while`, `for ... in`, or `repeat`, and that `block` and `colon_block` clear (and restore afterwards) when they start a body. At the comparison level of the expression parser, if the next token is a single `=` and `in_cond` is on, it is read as `==`. The same level also accepts `is` and `is not`. An assignment is a statement and not an expression in the grammar, so nothing else could have meant `=` there, and the flag only decides how an otherwise invalid `=` is read. Anywhere that `in_cond` is off, a stray `=` is still an error.
+
+**Plain assignment (`codegen/mod.rs`).** `x = 5` is parsed as an assignment. When the code generator reaches an assignment to a name that is not in scope, it declares a new mutable variable instead of reporting an unknown name. Scopes end with their block (the checker keeps a set called `gone` of names whose block has ended, which is how it can say so), so a variable that was declared inside a block is gone afterwards, and a later use gets the "created inside a block" hint. The check is on the name: if it is not a variable and not a spell, the assignment creates it, which is also why an assignment inside a function body never changes a variable outside it (a spell cannot see those). `x := 5` and `summon` declare an immutable variable, and `x: [int] = []` declares a mutable one with a type (the parser recognizes a name followed by a colon at the start of a statement).
+
+**`say`, `print`, `shout`, `whisper`, and `ask` without brackets (`parser.rs`).** When `primary` reads an identifier with one of those five names, and the next token can start a value on the same line (a string, a number, a name, `yep`, `nope`, `nothing`, `[`, or `not`), it parses a comma-separated list of arguments and builds an ordinary call. Otherwise a `(` makes it the usual call. This is the origin of the quirk that `say (1 + 2) * 3` fails: `(` is not in the list of tokens that start a bracket-free argument, because `say(x)` has always been a normal call, so `say (1 + 2)` is the call and the `* 3` applies to its result. `-` and `{` are left out for a similar reason (`say - x` is subtraction, and `{` could be a block). The printing functions accept any number of arguments and print them with single spaces, and `ask` is a builtin that reads a line and gives back `""` at the end of input.
+
+**`repeat 3 times:` and `1 to 10` (`parser.rs`).** `repeat` is recognized only at the start of a statement, when it is not followed by `(`. It parses a count, an optional `times`, and a block, and builds the same AST as `for _ in 0..count`, with a hidden loop variable. `to` is not a keyword either. It is an ordinary identifier that the range level of the expression parser recognizes between two expressions on the same line, and `1 to 10` becomes the same node as `1..=10`.
+
+**One-line functions.** `fn double(x: int) = x * 2` is read like `=>`, and the return type is inferred from the body in the same way.
+
 ## One pass: type check and codegen together
 
 There is no separate typed IR. The code generator walks the AST once, works out the type of each expression, and emits its C at the same moment. This keeps the compiler small, and it has one useful consequence: a type error is reported before any C exists, so `aryan check` and `aryan build` always agree about whether a program is valid.
 
-Because every type is known at the moment code is emitted, builtins like `map`, `sum`, and `table` can pick the right C helper for the element type. Local inference covers `:=`, `brew`, and one-line spells (`spell sq(x: int) => x * x`). Spell parameters need annotations, and so do lambdas stored in a variable, because nothing tells the compiler what their parameters are. Inside a call to a builtin the expected type is passed down, which is why `xs.map(_ * 2)` needs no annotation.
+Because every type is known at the moment code is emitted, builtins like `map`, `sum`, and `table` can pick the right C helper for the element type. Local inference covers `x = 5`, `:=`, `brew`, and one-line functions (`fn sq(x: int) = x * x`). Spell parameters need annotations, and so do lambdas stored in a variable, because nothing tells the compiler what their parameters are. Inside a call to a builtin the expected type is passed down, which is why `xs.map(_ * 2)` needs no annotation.
 
 ## Value semantics: copy-on-write reference counting
 
@@ -201,7 +229,7 @@ Compile errors carry a file, a line, a column, a source excerpt, a caret, and an
 
 ```
 💀 skill issue: unknown name `cuont`
- --> file.ary:4:9
+ --> file.aryan:4:9
   |
 4 |   shout(cuont)
   |         ^
@@ -214,7 +242,7 @@ Arithmetic goes through a few small helpers that are worth knowing about. `ar_di
 
 ## Debugging the compiler
 
-- `aryan emit file.ary` prints the generated C. Save it to a file and compile it by hand to experiment.
+- `aryan emit file.aryan` prints the generated C. Save it to a file and compile it by hand to experiment.
 - `ARYAN_CFLAGS="-g -O0"` helps when you step through generated code, and `aryan run --safe` gives you a stack trace for memory errors.
-- `tests/cases/*.ary` with their `.out` files are the regression suite, and I add one for every bug I fix.
+- `tests/cases/*.aryan` with their `.out` files are the regression suite, and I add one for every bug I fix.
 - `tests/runtime/run.sh` builds the C runtime with its own unit tests, which is the fastest way to work on a runtime function.

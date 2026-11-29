@@ -1,0 +1,25 @@
+# Lesson 5: loops do the same thing again and again.
+
+repeat 3 times: say "hip hip hooray"
+
+for i in 1 to 5:
+    say "number", i
+
+total = 0
+for n in 1 to 100:
+    total += n
+say "1 to 100 adds up to", total
+
+for color in ["red", "green", "blue"]:
+    say "I like", color
+
+count = 3
+while count > 0:
+    say count
+    count -= 1
+say "liftoff"
+
+for i in 1 to 10:
+    if i % 2 = 0: continue
+    if i > 7: break
+    say "odd:", i

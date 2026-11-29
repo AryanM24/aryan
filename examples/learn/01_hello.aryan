@@ -1,0 +1,6 @@
+# Lesson 1: say prints things. Anything after a # is a comment.
+
+say "Hello, world!"
+say "I am learning Aryan"
+say "one plus one is", 1 + 1
+say 2 * 3, "and", 10 - 4

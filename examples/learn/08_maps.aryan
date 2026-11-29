@@ -1,0 +1,25 @@
+# Lesson 8: a map connects keys to values.
+
+ages = {"ann": 31, "bob": 25}
+say ages
+say ages["bob"]
+
+ages["cy"] = 40
+ages["ann"] += 1
+say ages
+
+say "dee" in ages
+say ages["dee"] ?? 0
+
+for name, age in ages:
+    say name, "is", age
+
+say ages.keys
+say ages.values
+
+counts: {str: int} = {}
+for word in "the cat saw the dog and the bird".words:
+    counts[word] += 1
+say counts
+
+say "to be or not to be".words.tally

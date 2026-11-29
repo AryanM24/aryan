@@ -1,6 +1,6 @@
 # Standard Library Reference
 
-Every builtin can be called as `f(x, ...)` or method-style as `x.f(...)`. When there are no other arguments you can drop the parentheses, so `xs.sum` and `sum(xs)` are the same call. In the signatures below, `T` is the element type, `?T` is an optional, and `!T` is a result.
+Every builtin can be called as `f(x, ...)` or method-style as `x.f(...)`. When there are no other arguments you can drop the parentheses, so `xs.sum` and `sum(xs)` are the same call. The printing functions (`say`, `print`, `shout`, `whisper`) and `ask` can also drop the parentheses around all of their arguments, as in `say "hi", name`. The argument has to start with a name, number, string, list, `yep`, `nope`, `nothing`, or `not`. If it starts with `(`, `-`, or `{`, use the bracket form, as in `say(-x)`. In the signatures below, `T` is the element type, `?T` is an optional, and `!T` is a result.
 
 Every example in the tables was run against the compiler, and the language itself is described in the [guide](guide.md). If a function can fail, its type says so (`!T`) and you must handle it with `try`, `??`, or `peek`. Nothing in this library throws.
 
@@ -19,8 +19,9 @@ Every example in the tables was run against the compiler, and the language itsel
 
 | Signature | Description | Example |
 |---|---|---|
-| `shout(x)` | Print `x` followed by a newline. | `shout("hi")` prints `hi` |
-| `whisper(x)` | Print `x` with no newline. | `whisper("a")` |
+| `say a, b, ...` | Print the values separated by single spaces, then a newline. It works without brackets, with brackets (`say("hi")`), and with no arguments (a blank line). `print` and `shout` are exactly the same thing. | `say "total:", 3` prints `total: 3` |
+| `whisper a, b, ...` | Like `say`, with no newline at the end. | `whisper "a"` |
+| `ask(prompt="") -> str` | Print the prompt (no newline) and read one line from stdin, without the line ending. At end of input it gives back `""`, so it never fails. It works without brackets. | `name = ask "Name? "` |
 | `str(x) -> str` | Convert any value to its display string. | `str(3.0)` is `"3.0"` |
 | `to_json(x) -> str` | Serialize a value as JSON text. | `to_json({"a": 1})` returns the JSON text of the map |
 | `parse_int(s) -> !int` | Parse an integer. Surrounding whitespace is trimmed and `_` separators are allowed. It fails on anything that is not a whole number that fits in 64 bits, including an empty string, a lone `_`, and a value that would overflow. | `parse_int("42") ?? 0` is `42` |
@@ -116,7 +117,7 @@ Strings are UTF-8 and immutable. Lengths, indexes, and slices count characters, 
 | `reject(xs, f) -> [T]` | Drop elements where `f` is `yep`. | `xs.reject(_ > 2)` |
 | `reduce(xs, init, f) -> A` | Fold left. Alias: `fold`. | `reduce(xs, 0, _ + _)` |
 | `scan(xs, init, f) -> [A]` | Running results of a fold. | `[1, 2, 3].scan(0, _ + _)` is `[1, 3, 6]` |
-| `each(xs, f)` | Call `f` on each element for its effect. | `xs.each(shout(_))` |
+| `each(xs, f)` | Call `f` on each element for its effect. | `xs.each(say(_))` |
 | `any(xs, f) -> bool` | Does any element match? | `xs.any(_ > 2)` |
 | `all(xs, f) -> bool` | Do all elements match? | `xs.all(_ > 0)` |
 | `find(xs, f) -> ?T` | First element matching `f`. | `[1, 4, 9].find(_ > 3)` is `4` |
@@ -204,7 +205,7 @@ File operations return results, so pair them with `try` or `??`. Remember that f
 | `table(rows)` | Print a box-drawn table, with numbers right-aligned. Rows can be `[[str]]` (the first row is the header), a list of critters (the columns come from the fields), or `[[T]]`. | `table(rows)` |
 | `bars(labels, values)` | Print a text bar chart. | `bars(["a", "b"], [3, 5])` |
 | `exists(path) -> bool` | Does the path exist? | `exists("a.txt")` |
-| `input() -> ?str` | Read a line from stdin, `nothing` at end of input. | `input() ?? ""` |
+| `input() -> ?str` | Read a line from stdin, `nothing` at end of input. `ask` is the friendlier version that gives `""` instead. | `input() ?? ""` |
 | `args() -> [str]` | Command-line arguments passed to the program. | `args()` |
 | `env(name) -> ?str` | Read an environment variable. | `env("HOME") ?? "?"` |
 | `exit(code)` | Exit the program with a status code. | `exit(0)` |

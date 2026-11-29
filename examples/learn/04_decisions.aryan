@@ -1,0 +1,27 @@
+# Lesson 4: if, else if, else. Inside a condition, one = means "is equal to".
+
+score = 93
+if score >= 90: say "A"
+
+temp = 14
+if temp > 25:
+    say "hot"
+else if temp > 15:
+    say "nice"
+else:
+    say "cold"
+
+name = "Ada"
+if name = "Ada": say "hi Ada"
+if name is not "Bob": say "you are not Bob"
+
+age = 17
+if age >= 16 and age < 18: say "old enough to drive, too young to vote"
+if not (age = 17): say "this line never prints"
+
+# a variable made inside an if is gone when the if ends,
+# so make it first and change it inside
+message = "no"
+if score > 50:
+    message = "pass"
+say message

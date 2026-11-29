@@ -13,7 +13,7 @@ Aryan is a compiler, so a security bug here is usually a way to make a program t
 
 Please report it privately. Go to the **Security** tab of [AryanM24/aryan](https://github.com/AryanM24/aryan), choose **Report a vulnerability**, and open a security advisory. Please do not open a public issue for something that could be exploited.
 
-It helps a lot if you include the smallest `.ary` program that shows the problem, the output you got, the version (`aryan version`), your C compiler and its version, and whether the same program also fails with `aryan run --safe`.
+It helps a lot if you include the smallest `.aryan` program that shows the problem, the output you got, the version (`aryan version`), your C compiler and its version, and whether the same program also fails with `aryan run --safe`.
 
 I will reply as soon as I can, add a regression test, fix it, and credit you in [docs/bugs-found.md](docs/bugs-found.md) if you would like that.
 

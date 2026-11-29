@@ -2,6 +2,39 @@
 
 All notable changes to Aryan are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-11-29
+
+This release is about usability. I wanted a person who has never programmed to be able to learn all of Aryan in a day, so the language now has a plain-English layer on top of the playful keywords, and everything that was already there still works.
+
+### Added
+- The `.aryan` file extension. `.ary` still works, and every example and test was renamed.
+- A friendlier command line. `aryan` with no arguments opens the REPL, `aryan new hello` writes `hello.aryan` with a starter program, `aryan code.aryan` runs a file, `aryan help` prints the usage, and a mistyped command such as `aryan rnu x` says that there is no file called `rnu` instead of a confusing error. `aryan repl` and `aryan run` still work.
+- Plain-English keywords that are aliases of the playful ones: `if` (`perhaps`), `else` (`otherwise`), `else if` and `elif`, `while` (`spin`), `for` (`chant`), `return` (`yeet`), `break` (`bail`), `continue` (`skip`), `true` and `false` (`yep` and `nope`), and `fn` (`spell`). Bools still print as `yep` and `nope`. Both sets can be mixed in one file.
+- Colon blocks, like Python. `if x = 5: say "five"` on one line, or a `:` followed by indented lines. Braces still work. The parser finds the end of a colon block by indentation.
+- Inside a condition (`if`, `while`, `for ... in`), a single `=` means "equals", and `is` and `is not` work as well (`if name is not "":`).
+- `x = 5` creates a variable that can change. `x := 5` and `summon` make one that cannot, and `x: [int] = []` declares a variable with a type.
+- `say`, `print`, `shout`, and `whisper` work without brackets and take several values separated by commas, which are printed with spaces between them. `say "total:", n` prints `total: 3`.
+- `ask "Name? "` reads a line, also without brackets. It gives back `""` at the end of input, so it never fails.
+- `repeat 3 times: say "hi"` (the word `times` is optional).
+- `1 to 10`, an inclusive range that is the same as `1..=10`, so `for i in 1 to 10:` works.
+- One-line functions with `=`, as in `fn double(x: int) = x * 2` (the same as `=>`, with the return type inferred).
+- A new test program (`tests/cases/beginner.aryan`) written only in the plain style, and new error tests for the new messages.
+- `docs/learn.md`, "Learn Aryan in a day", an 11-lesson course for someone who has never programmed, and the 11 runnable programs behind it in `examples/learn/`. CI type-checks them on every push.
+- A section in `docs/design.md` on why the plain-English layer exists, why both keyword sets stay, why `=` means equals inside a condition, and why plain assignment creates variables with block scope. A section in `docs/internals.md` on how the lexer aliases, colon blocks, and the `in_cond` flag work.
+
+### Changed
+- A variable that is created inside a block (an `if` or a loop) now disappears when the block ends, and the compiler explains that with a hint when you use it afterwards: create it before the block, then change it inside.
+- Habit hints only fire when another name follows (`let x = 5`, `var x = 5`, `def f`), so a variable can be called `var`. The hints for `let`, `var`, `const`, `def`, `func`, `class`, `struct`, `null`, and similar words now point to the plain-English forms (`x = 5`, `fn`). `if`, `for`, `while`, `return`, `true`, and `print` are no longer habits to correct, because they work.
+- The README now leads with the simple side of the language, and the guide, the standard library page, the jokes page, the safety page, the roadmap, and the contributing guide were updated to match.
+- The version is now 1.2.0.
+
+### Known rough edges
+- `say` without brackets cannot start with `(`, `-`, or `{`, so `say (1 + 2) * 3` fails (it is read as `say(1 + 2)` and then multiplied). A pipeline has to end with `|> say`, because `say x |> f` is read as `(say x) |> f`. Both are on the [roadmap](docs/roadmap.md).
+- `=` means equals only inside a condition, so a comparison anywhere else (for example inside `filter(...)` outside an `if`) needs `==`.
+
+### Checks
+`cargo test --release` passes (22 output programs, 21 error programs, 23 type-checked examples, and the robustness fuzzer), the 575 runtime unit tests pass, every `tests/cases` program passes under `--safe`, 6,000 robustness mutants ran with no compiler panic, and a 300-program differential fuzzer run (seed 21) had 0 mismatches.
+
 ## [1.1.0] - 2026-11-29
 
 This release is mostly about trust. I wanted to be able to say what Aryan guarantees and have tests behind each statement, so most of the work is in testing, in the C runtime, and in the documentation.

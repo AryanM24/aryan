@@ -1,6 +1,8 @@
 # The Joke Builtins
 
-Aryan has three goals, which are speed, terseness, and fun, and the joke builtins are how I take the third one seriously. They are real functions. They compile, they run, and they are covered by `tests/cases/jokes.ary`. They are also not necessary, and I am not going to pretend otherwise.
+Aryan has three goals, which are speed, terseness, and fun, and the joke builtins are how I take the third one seriously. They are real functions. They compile, they run, and they are covered by `tests/cases/jokes.aryan`. They are also not necessary, and I am not going to pretend otherwise.
+
+The examples on this page are written with the playful keywords (`shout`, `perhaps`, `otherwise`) on purpose, because this is the page where they belong. Since 1.2 every one of them also works with the plain words, so `perhaps vibe_check() { ... }` can be written `if vibe_check() { ... }` and `shout(x)` can be written `say x`. Nothing on this page changes if you do that.
 
 Like every builtin, each of them works as `f(x)` or `x.f()`. I keep the list short on purpose. A joke only stays funny if there are a few good ones, so in 1.1 I removed three of them (`npc`, `delulu`, and `rizz`) because I did not like them, and I added `mog` in their place.
 
@@ -198,6 +200,12 @@ Sleeps for `ms` milliseconds and prints `🌱 touching grass...` to stderr while
 ```aryan
 touch_grass(1000)
 ```
+
+---
+
+## The keywords are jokes too
+
+The builtins are not the only joke in the language. `spell`, `chant`, `spin`, `perhaps`, `otherwise`, `yeet`, `bail`, `skip`, `yep`, `nope`, `brew`, and `critter` came first, and I kept them when I added the plain-English words in 1.2 (`fn`, `for`, `while`, `if`, `else`, `return`, `break`, `continue`, `true`, `false`). They are the same words to the compiler, so a program can use either set or mix both. The reasons for keeping them are in [design.md](design.md#the-playful-keywords).
 
 ---
 

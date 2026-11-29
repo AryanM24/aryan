@@ -136,13 +136,13 @@ The tools are described in [safety.md](safety.md). The bugs in the second group 
 
 **What broke.** This was not a safety bug, but it is a bug in a language that sells speed. `sort` used one generic comparator that was called through a function pointer for every comparison, so the compiler could not inline it or keep numbers in registers.
 
-**How it was found.** The data pipeline benchmark in `bench/dataproc.ary` was well behind Rust, and profiling showed that the sort was most of the time.
+**How it was found.** The data pipeline benchmark in `bench/dataproc.aryan` was well behind Rust, and profiling showed that the sort was most of the time.
 
 **Fix.** `sort` on `[int]` and `[float]` now uses a merge sort that is written for the element type (`ar_msort_i64` and `ar_msort_f64`). The data benchmark went from 0.50 s to 0.19 s. The remaining gap to Rust (0.09 s) is the intermediate lists, which are described in the [README](../README.md#benchmarks).
 
 ## Found by writing the formal spec
 
-Writing [semantics.md](semantics.md), the grammar and typing rules, found 9 real bugs in the compiler. The method was simple: for each rule I wrote down, I wrote a tiny program that tests it, and several of them failed. Each fix has a test, and the first one is in `tests/cases/regressions.ary`.
+Writing [semantics.md](semantics.md), the grammar and typing rules, found 9 real bugs in the compiler. The method was simple: for each rule I wrote down, I wrote a tiny program that tests it, and several of them failed. Each fix has a test, and the first one is in `tests/cases/regressions.aryan`.
 
 ### 15. Returning a `chant` loop variable broke value semantics
 
@@ -182,7 +182,7 @@ Writing [semantics.md](semantics.md), the grammar and typing rules, found 9 real
 
 **How it was found.** Writing the typing rule for a lambda argument, and testing a wrong annotation.
 
-**Fix.** It is now a compile error: ``x` is annotated as `str`, but here it will be given a `int``. The test is `tests/errors/lambda_annotation.ary`.
+**Fix.** It is now a compile error: ``x` is annotated as `str`, but here it will be given a `int``. The test is `tests/errors/lambda_annotation.aryan`.
 
 ### 20. Evaluation order differed between clang and gcc
 
@@ -206,7 +206,7 @@ Writing [semantics.md](semantics.md), the grammar and typing rules, found 9 real
 
 **How it was found.** Writing the evaluation order section of the spec and running the example on both compilers.
 
-**Fix.** Each field is bound to a temporary in the order it is written, and then the struct is built from the temporaries. The test is in `tests/cases/regressions.ary`.
+**Fix.** Each field is bound to a temporary in the order it is written, and then the struct is built from the temporaries. The test is in `tests/cases/regressions.aryan`.
 
 ### 23. A slice ending at `..=` the largest int came out empty
 
@@ -214,7 +214,7 @@ Writing [semantics.md](semantics.md), the grammar and typing rules, found 9 real
 
 **How it was found.** Checking the slice rule in the spec against the fix for bug 18, which only covered loops and range lists.
 
-**Fix.** The `+ 1` saturates at the largest int. The test is in `tests/cases/regressions.ary`.
+**Fix.** The `+ 1` saturates at the largest int. The test is in `tests/cases/regressions.aryan`.
 
 ### Related changes to the precedence rules
 

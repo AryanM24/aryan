@@ -1,0 +1,23 @@
+# Lesson 7: a spell (fn) is a named recipe you can use again.
+
+fn double(x: int) = x * 2
+say double(21)
+
+fn greet(name: str) -> str:
+    return "Hello, " ++ name ++ "!"
+say greet("Ada")
+say greet("Alan")
+
+fn grade(score: int) -> str:
+    if score >= 90: return "A"
+    if score >= 80: return "B"
+    return "keep going"
+say grade(95), grade(85), grade(40)
+
+fn area(width: float, height: float) -> float {
+    width * height
+}
+say "area:", area(2.0, 3.5)
+
+# any spell can also be called with a dot, as if it belonged to the value
+say 5.double

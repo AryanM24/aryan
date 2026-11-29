@@ -1,0 +1,20 @@
+# Lesson 10: shortcuts. Each of these replaces a loop.
+
+# _ stands for "each item"
+say [1, 2, 3, 4].map(_ * 10)
+say [1, 2, 3, 4, 5, 6].filter(_ % 2 == 0)
+
+# |> passes the result of one step into the next one
+(1 to 100) |> filter(_ % 3 == 0) |> map(_ ^ 2) |> sum |> say
+
+# math works on whole lists at once
+say sum((1 to 100) ^ 2)
+say 10 * (1 to 5)
+say 10 + (1 to 3)
+
+# a comparison gives yep or nope for every item, and that can pick items out
+temps = [21.5, 30.1, 18.2, 35.0, 27.4]
+say temps > 25.0
+say temps[temps > 25.0]
+say "days over 25:", sum(temps > 25.0)
+say "average:", fixed(temps.mean, 1)

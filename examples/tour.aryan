@@ -1,4 +1,4 @@
-# A quick tour of Aryan. Run it with:  aryan examples/tour.ary
+# A quick tour of Aryan. Run it with:  aryan examples/tour.aryan
 
 critter Pos { x: int, y: int }
 

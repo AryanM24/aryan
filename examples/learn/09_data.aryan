@@ -1,0 +1,19 @@
+# Lesson 9: data. This writes a small CSV file, reads it back, and reports on it.
+
+csv = "region,item,amount\nnorth,widget,12.50\nsouth,widget,9.00\nnorth,gadget,30.25\nsouth,gadget,14.75\neast,widget,8.00\n"
+try write_file("sales.csv", csv)
+
+rows = try read_csv("sales.csv")
+table(rows)
+
+totals: {str: float} = {}
+for row in rows.drop(1):
+    totals[row[0]] += parse_float(row[2]) ?? 0.0
+
+say totals
+bars(totals.keys, totals.values)
+
+amounts = rows.drop(1).map(|r| parse_float(r[2]) ?? 0.0)
+say "orders:", amounts.len
+say "average order:", fixed(amounts.mean, 2)
+say "biggest order:", amounts.max ?? 0.0

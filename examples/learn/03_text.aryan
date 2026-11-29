@@ -1,0 +1,17 @@
+# Lesson 3: text. If you type nothing when it asks, the program still works.
+
+name = ask "What's your name? "
+if name = "": name = "friend"
+say "Hi, {name}!"
+
+word = "Aryan"
+say word.len
+say word.upper
+say word.lower
+say word[0..2]
+say word ++ " rocks"
+say "ab".repeat(3)
+say "hello world".replace("world", "there")
+say "a,b,c".split(",")
+say "the quick brown fox".words
+say "Aryan" in "I like Aryan"

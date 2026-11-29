@@ -1,0 +1,35 @@
+# Lesson 11: things that can be missing, and things that can fail.
+
+# a value that might not exist is a ?type, and ?? gives a fallback
+xs = [5, 6, 7]
+say xs.first ?? 0
+empty: [int] = []
+say empty.first ?? -1
+
+ages = {"ann": 31}
+say ages["ann"] ?? 0
+say ages["zed"] ?? 0
+
+# parse_int can fail, because "abc" is not a number
+say parse_int("42") ?? 0
+say parse_int("abc") ?? 0
+
+# a spell can fail on purpose with oops
+fn safe_div(a: int, b: int) -> !int {
+    if b = 0: oops "can't divide {a} by zero"
+    a / b
+}
+
+peek v = safe_div(10, 2) {
+    say "got", v
+} otherwise why {
+    say "failed:", why
+}
+
+peek v = safe_div(1, 0) {
+    say "got", v
+} otherwise why {
+    say "failed:", why
+}
+
+say safe_div(1, 0) ?? -1

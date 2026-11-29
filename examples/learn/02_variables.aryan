@@ -1,0 +1,23 @@
+# Lesson 2: variables hold values, and math works the way you expect.
+
+age = 16
+say "age is", age
+age = age + 1
+say "next year:", age
+
+name = "Aryan"
+say "Hi, {name}! You are {age} years old."
+
+pi := 3.14159
+say "pi is", pi
+
+apples = 7
+apples += 3
+say "apples:", apples
+
+say 7 + 2, 7 - 2, 7 * 2
+say 7 / 2
+say 7 % 2
+say 2 ^ 10
+say 7.0 / 2.0
+say to_float(7) / 2.0
