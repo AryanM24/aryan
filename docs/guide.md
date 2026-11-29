@@ -144,7 +144,7 @@ chant i in 1..=10 {
 }
 ```
 
-Logic uses words and short-circuits: `a and b`, `a or b`, `not a`. Membership uses `in`: `x in xs`, `k in m`, `"ab" in s`.
+Logic uses words and short-circuits: `a and b`, `a or b`, `not a`. `not` binds looser than a comparison, so `not a == b` means `not (a == b)`, and `??` binds tighter than a comparison, so `x ?? 0 > 2` means `(x ?? 0) > 2`. Membership uses `in`: `x in xs`, `k in m`, `"ab" in s`.
 
 ## 4. Collections
 

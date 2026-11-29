@@ -32,7 +32,7 @@ These are bugs, and I want to hear about them:
 These are known and documented, so they are not vulnerabilities, although I am happy to discuss them as ordinary issues:
 
 - Running out of memory, because version 1 never frees memory.
-- A stack overflow from unbounded recursion.
+- A stack overflow from unbounded recursion. It is caught and reported with exit status 101, but it is still a crash.
 - Bugs in `clang`, `gcc`, or the C library.
 - An Aryan program doing something its user has permission to do, such as reading a file. Aryan is not a sandbox.
 - Integer overflow wrapping around, which is defined behaviour.

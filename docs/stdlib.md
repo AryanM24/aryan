@@ -26,7 +26,7 @@ Every example in the tables was run against the compiler, and the language itsel
 | `parse_int(s) -> !int` | Parse an integer. Surrounding whitespace is trimmed and `_` separators are allowed. It fails on anything that is not a whole number that fits in 64 bits, including an empty string, a lone `_`, and a value that would overflow. | `parse_int("42") ?? 0` is `42` |
 | `parse_float(s) -> !float` | Parse a float. Only digits, signs, a point, and `e` or `E` are accepted, up to 300 characters, so it fails on the words `nan` and `inf`, hex floats, and embedded NUL bytes. A value that overflows, like `1e999`, is a failure too. | `parse_float("2.5") ?? 0.0` is `2.5` |
 | `to_float(i: int) -> float` | Convert an int to a float. | `to_float(3)` is `3.0` |
-| `to_int(f: float) -> int` | Convert a float to an int, truncating. | `to_int(3.9)` is `3` |
+| `to_int(f: float) -> int` | Convert a float to an int, truncating. A `nan` or a value that does not fit in 64 bits panics. | `to_int(3.9)` is `3` |
 | `is_number(s) -> bool` | Is the string a number? | `is_number("3.5")` is `yep` |
 | `type_of(x) -> str` | Name of the value's type. | `type_of([1])` is `"[int]"` |
 | `its_giving(x) -> str` | Same as `type_of`, with more attitude. | `its_giving(1.5)` is `"float"` |

@@ -15,63 +15,58 @@ Aryan 1.1 is small on purpose. This page lists what it does not do, and then wha
 - **No JSON parsing.** `to_json` exists and reading JSON does not.
 - **Single-threaded.**
 - **Integer overflow wraps** and does not trap.
-- **Float to int casts are unchecked** for `nan` and out-of-range values (see [safety.md](safety.md)).
-- **No recursion depth limit.**
+- **Deep recursion is only a crash handler.** A runaway spell prints a panic and exits with status 101, but there is no recursion limit you can catch, and an optimizer can turn infinite recursion into an infinite loop.
 - **A C compiler is needed at compile time.**
 
 ## Planned, in order
 
-### 1. Fix the float to int cast
-
-`to_int`, `floor`, `ceil`, and `round` should check for `nan` and out-of-range values and either saturate or panic, and I want `-fsanitize=float-cast-overflow` in the sanitizer set so that the next one is caught by a tool and not by me reading the source. This is small, and it closes the one hole I know about in the "no undefined behaviour" claim, so it goes first.
-
-### 2. Freeing memory with Perceus-style reference counting
+### 1. Freeing memory with Perceus-style reference counting
 
 The reference counts already exist for copy-on-write, so the missing piece is the half that decrements them in the right places. The plan follows Koka's Perceus: insert a precise drop where a value dies, free a buffer when its count reaches zero, and reuse the memory of a unique value in place so that `map` over an unshared list can write back into the same buffer. The goal is that a program can run forever without growing, with no garbage collector and no borrow checker.
 
 This is the item that needs the most care, because "nothing is ever freed" is also my strongest safety argument today (no use-after-free is possible). Once things are freed, that claim has to be earned again with the sanitizer suite, the differential fuzzer, and probably a typed intermediate form instead of the current single pass. It also removes the need to hide leak reports in `--safe`.
 
-### 3. Generics
+### 2. Generics
 
 User-defined generic spells and critters, so that you can write your own `Stack[T]` or a `map`-like helper with the same ergonomics as the builtins. This also lets me remove most of the `esz` and `void *` plumbing in the runtime, by generating one typed C struct per list type.
 
-### 4. Enums and `match`
+### 3. Enums and `match`
 
 Sum types with payloads and exhaustive pattern matching, in the same terse style as the rest of the language. They would also give `!T` a real error type, so a caller can branch on the kind of failure and not on a message string.
 
-### 5. Tuples
+### 4. Tuples
 
 Lightweight anonymous groups of values, with destructuring in bindings and in `chant` loops.
 
-### 6. Modules and imports
+### 5. Modules and imports
 
 Multi-file programs, and a way to share spells and critters.
 
-### 7. Coverage-guided fuzzing with libFuzzer
+### 6. Coverage-guided fuzzing with libFuzzer
 
 The robustness test mutates programs blindly, and the differential fuzzer generates programs from a grammar. Neither one knows which parts of the compiler it has reached. A libFuzzer target for the lexer and parser (and later for the type checker) would use coverage to steer inputs toward new code, which is how the nastiest inputs usually get found.
 
-### 8. Testing the C backend like a C compiler
+### 7. Testing the C backend like a C compiler
 
 Csmith and YARPGen generate random C programs to find compiler bugs. Aryan's generated C is a much smaller language than that, but the same idea applies to the code generator: generate random well-typed Aryan programs, compile them with `clang` and `gcc` at different optimization levels and with the sanitizers on, and flag any disagreement. The differential fuzzer in `tests/fuzz/` is the start of this, and the goal is to run it at a scale where it finds bugs that I would not think to write tests for.
 
-### 9. Language server (LSP)
+### 8. Language server (LSP)
 
 Diagnostics, hover types, and go-to-definition, so that editors give you more than syntax highlighting. The compiler already produces errors with line and column, so the diagnostics part is mostly plumbing.
 
-### 10. A WebAssembly playground
+### 9. A WebAssembly playground
 
 Run the compiler in the browser and show the output next to the generated C. The clang route does not work in a browser, so this needs either a WASM build of a C compiler or a second backend. I like the idea mostly because it would let someone try Aryan without installing anything.
 
-### 11. JSON parsing
+### 10. JSON parsing
 
 A `parse_json` that returns a typed value, to go with `to_json`. It depends on enums, because JSON is a sum type.
 
-### 12. Parallel map
+### 11. Parallel map
 
 A `pmap` that spreads work across cores. Value semantics make this safe in principle, because nothing is shared and so nothing can race, but it needs an allocator and a reference count that are safe across threads first.
 
-### 13. More statistics and dataframes
+### 12. More statistics and dataframes
 
 Correlation, regression, rolling windows, joins, a column-oriented table type, and richer `group_by` aggregations, built on the CSV and `table` support that exists today.
 

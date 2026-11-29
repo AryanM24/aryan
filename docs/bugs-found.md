@@ -1,8 +1,8 @@
 # Bugs Found by the Test Tooling
 
-A language that claims to be safe should show its mistakes. This page lists the real bugs that my tests and sanitizers have caught in Aryan, what broke, which tool found it, and how I fixed it. Every one of them was in the C runtime that sits underneath the compiler, and none of them was a mistake in the type checker, which says something about where the risk lives when you compile to C: the compiler can be careful and the runtime can still hold undefined behaviour.
+A language that claims to be safe should show its mistakes. This page lists the real bugs that my tests and sanitizers have caught in Aryan, what broke, which tool found it, and how I fixed it. The first fourteen were in the C runtime that sits underneath the compiler, which says something about where the risk lives when you compile to C: the compiler can be careful and the runtime can still hold undefined behaviour. A second group of seven turned up later, in the compiler itself, while I was writing the formal spec.
 
-The tools are described in [safety.md](safety.md). In short, `tests/runtime/` holds 575 unit tests that run under AddressSanitizer (ASan) and UndefinedBehaviorSanitizer (UBSan), `tests/robustness.rs` mutates programs to make sure the compiler never crashes, and the benchmarks in `bench/` catch speed problems. Each fix below has a unit test that fails without it.
+The tools are described in [safety.md](safety.md). The bugs in the second group were found by a different method, which is writing down the rules in [semantics.md](semantics.md) and then testing each sentence. In short, `tests/runtime/` holds 575 unit tests that run under AddressSanitizer (ASan) and UndefinedBehaviorSanitizer (UBSan), `tests/robustness.rs` mutates programs to make sure the compiler never crashes, and the benchmarks in `bench/` catch speed problems. Each fix below has a unit test that fails without it.
 
 ## Summary
 
@@ -22,6 +22,7 @@ The tools are described in [safety.md](safety.md). In short, `tests/runtime/` ho
 | 12 | `to_csv` | dropped a row with one empty field | round-trip unit test |
 | 13 | `Tatted(x)` | read past the end of truncated UTF-8 | ASan |
 | 14 | `sort` | 5x slower than needed (not a safety bug) | benchmark |
+| 15 to 21 | the compiler itself | see [the spec section](#found-by-writing-the-formal-spec) | writing `semantics.md` |
 
 ## Found by the runtime unit tests and sanitizers
 
@@ -79,7 +80,7 @@ The tools are described in [safety.md](safety.md). In short, `tests/runtime/` ho
 
 **How it was found.** A unit test with strings that `strtod` is known to accept.
 
-**Fix.** Every character must be one of `0123456789+-.eE` (a NUL is not), the input may be at most 300 characters, and `strtod` must consume the whole string. The words `nan` and `inf` are no longer accepted. One sharp edge remains: `parse_float("1e999")` succeeds and returns `inf`, because `strtod` overflows to infinity, so a program that needs a finite number should check for that itself.
+**Fix.** Every character must be one of `0123456789+-.eE` (a NUL is not), the input may be at most 300 characters, and `strtod` must consume the whole string. The words `nan` and `inf` are no longer accepted. For a while `parse_float("1e999")` still returned `inf`, because `strtod` overflows to infinity. That is fixed too: it now fails with ``1e999` isn't a number``.
 
 ### 8. `fixed(x, digits)` truncated and over-read for huge values
 
@@ -139,6 +140,70 @@ The tools are described in [safety.md](safety.md). In short, `tests/runtime/` ho
 
 **Fix.** `sort` on `[int]` and `[float]` now uses a merge sort that is written for the element type (`ar_msort_i64` and `ar_msort_f64`). The data benchmark went from 0.50 s to 0.19 s. The remaining gap to Rust (0.09 s) is the intermediate lists, which are described in the [README](../README.md#benchmarks).
 
+## Found by writing the formal spec
+
+Writing [semantics.md](semantics.md), the grammar and typing rules, found 7 real bugs in the compiler. The method was simple: for each rule I wrote down, I wrote a tiny program that tests it, and several of them failed. Each fix has a test, and the first one is in `tests/cases/regressions.ary`.
+
+### 15. Returning a `chant` loop variable broke value semantics
+
+**What broke.** `yeet r` inside `chant r in grid` moved the element out of the list instead of copying it, because the compiler treated a loop variable as a local that this spell owns. The result and the original list shared a buffer without a retain, so changing the result changed the original, even when the original was an immutable list.
+
+**How it was found.** Writing the value-semantics rule ("assignment behaves as a copy") and then testing it with a return from inside a loop.
+
+**Fix.** Loop variables and `peek` bindings are now treated as views into something else, so a return copies them (retains) like any other value read from a place.
+
+### 16. A heap overflow in `range` and `fill` with huge counts
+
+**What broke.** `range(0, 2305843009213693952)` and `fill` with a huge count multiplied the element count by the element size and wrapped the allocation size, so the program allocated a tiny buffer and then wrote far past it. AddressSanitizer reported a heap-buffer-overflow. Bug 3 had fixed the count, but not the multiplication that came after it.
+
+**How it was found.** Writing the rule for allocation limits, and trying it with `--safe`.
+
+**Fix.** Every list and map allocation size goes through `ar_size`, which checks for overflow. A request that is too big now exits with status 102 and `aryan: that's too big to fit in memory`.
+
+### 17. Float to int casts were undefined behaviour
+
+**What broke.** `to_int`, `floor`, `ceil`, and `round` used a plain C cast, which is undefined for a `nan` or an out-of-range value. On x86-64 it happened to give `-9223372036854775808`, so no test failed, and UBSan did not check it because the float-cast check is not part of `-fsanitize=undefined`.
+
+**How it was found.** Writing the typing rule for `to_int` and asking what its result is for every float.
+
+**Fix.** The cast goes through `ar_f2i`, which checks the range and panics: `💥 aryan panic (line 1): can't turn nan into an int (it doesn't fit in 64 bits)`, exit status 101. `--safe` now also enables `-fsanitize=float-cast-overflow`.
+
+### 18. `chant i in a..=9223372036854775807` looped forever
+
+**What broke.** An inclusive range loop adds one to the counter after the last value, and when the last value is `INT64_MAX` the counter wrapped around to `INT64_MIN` and the condition was true again.
+
+**How it was found.** Writing the loop rule for inclusive ranges and testing its upper limit.
+
+**Fix.** Inclusive loops use an unsigned counter. Using `a..=MAX` as a list goes through a new overflow-safe `ar_range_incl`.
+
+### 19. Annotated lambda parameters were not checked against what builtins pass
+
+**What broke.** `[1, 2].map(|x: str| x)` compiled, and the generated code read the ints as strings.
+
+**How it was found.** Writing the typing rule for a lambda argument, and testing a wrong annotation.
+
+**Fix.** It is now a compile error: ``x` is annotated as `str`, but here it will be given a `int``. The test is `tests/errors/lambda_annotation.ary`.
+
+### 20. Evaluation order differed between clang and gcc
+
+**What broke.** The order in which operands and call arguments were evaluated was left to the C compiler. For `add(p(3), p(4))`, where `p` prints its argument, `clang` printed 3 first and `gcc` printed 4 first, so the same Aryan program could behave differently depending on which compiler built it.
+
+**How it was found.** Writing the evaluation-order rule and running the same program through both compilers.
+
+**Fix.** Operands and spell arguments are bound to temporaries first, so they are evaluated left to right on every C compiler.
+
+### 21. `spell f() => g()` failed to compile when `g` returns `!`
+
+**What broke.** A one-line spell whose body was a call to a spell returning a plain `!` was rejected by the compiler.
+
+**How it was found.** Writing the rule for the `=>` form and trying each return type.
+
+**Fix.** The result is passed straight through.
+
+### Related changes to the precedence rules
+
+The same exercise exposed two precedence choices that I did not like, so I changed them. `not` is now looser than comparisons, so `not a == b` means `not (a == b)`, like Python. `??` is now tighter than comparisons, so `x ?? 0 > 2` means `(x ?? 0) > 2`, like Swift.
+
 ## Found by the differential fuzzer
 
-Results are added as the fuzzer runs.
+The differential fuzzer (`tests/fuzz/fuzz.py`, see [tests/fuzz/README.md](../tests/fuzz/README.md)) has run 2,800 random programs against its Python oracle: seeds 1 to 4 at 500 programs each and seed 11 at 400 in normal mode, and seed 7 at 300 and seed 12 at 100 under `--safe`. There were 0 mismatches. It found no bugs in the compiler. It did find bugs in its own oracle, which I fixed. This is the honest result, and it means two things: the compiler agrees with a model I wrote on a wide range of programs, and the fuzzer has not yet proven that it can find a real compiler bug. More results will be added here as it runs.

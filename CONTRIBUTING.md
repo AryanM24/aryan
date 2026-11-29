@@ -31,8 +31,8 @@ sh tests/runtime/run.sh        # the C runtime unit tests, under ASan and UBSan 
 
 What each part checks:
 
-- `tests/cases/NAME.ary` and `tests/cases/NAME.out`: the program is compiled and run, and its stdout must match `NAME.out` exactly. There are 20 of them.
-- `tests/errors/NAME.ary`: the **first line** must be `# expect: <substring of the compile error>`, and the file must fail `aryan check` with an error that contains that substring. There are 19 of them.
+- `tests/cases/NAME.ary` and `tests/cases/NAME.out`: the program is compiled and run, and its stdout must match `NAME.out` exactly. There are 21 of them.
+- `tests/errors/NAME.ary`: the **first line** must be `# expect: <substring of the compile error>`, and the file must fail `aryan check` with an error that contains that substring. There are 20 of them.
 - `tests/run.rs` is the harness for both of the above, and it also type-checks every file in `examples/`.
 - `tests/robustness.rs` mutates every real program (it deletes, duplicates, swaps, and inserts tokens and bytes) and runs `aryan check` on each result. The compiler may reject a mutant, but it must never panic. It runs 1,500 mutants by default, and `ARYAN_FUZZ_ITERS=6000 cargo test --release` runs more.
 - `tests/runtime/` holds 575 unit tests for the C runtime. This is the fastest way to work on a runtime function, and it is where most of the bugs in [docs/bugs-found.md](docs/bugs-found.md) were found.

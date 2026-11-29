@@ -8,10 +8,10 @@ This release is mostly about trust. I wanted to be able to say what Aryan guaran
 
 ### Added
 - `aryan repl`, an interactive prompt. A bare expression is shown automatically. It works by recompiling the growing program for every entry and printing only the new output, and it has `:reset` and `:quit`.
-- The `--safe` flag for `run`, `build`, and `repl`. It compiles the generated C with AddressSanitizer and UndefinedBehaviorSanitizer (`-fsanitize=address,undefined -fno-sanitize-recover=all`) and falls back from `clang` to `gcc` to `cc` when a compiler has no sanitizer runtime.
+- The `--safe` flag for `run`, `build`, and `repl`. It compiles the generated C with AddressSanitizer and UndefinedBehaviorSanitizer (`-fsanitize=address,undefined,float-cast-overflow -fno-sanitize-recover=all`) and falls back from `clang` to `gcc` to `cc` when a compiler has no sanitizer runtime.
 - Robustness fuzzing (`tests/robustness.rs`): every real program is mutated thousands of times and the compiler must never panic. 6,000 mutants ran clean.
 - 575 C runtime unit tests (`tests/runtime/`), built under ASan and UBSan.
-- A differential fuzzer (`tests/fuzz/fuzz.py`) that compares the compiled program's output with a Python oracle on random well-typed programs.
+- A differential fuzzer (`tests/fuzz/fuzz.py`) that compares the compiled program's output with a Python oracle on random well-typed programs. 2,800 programs ran with 0 mismatches.
 - Sanitizer CI: a separate job runs the runtime unit tests under ASan and UBSan, compiles every test program with `--safe`, and runs 8,000 robustness mutants. A second job runs the differential fuzzer.
 - New documentation: `docs/semantics.md` (the grammar and typing rules), `docs/safety.md` (the threat model), `docs/design.md` (design decisions), `docs/bugs-found.md` (a log of the bugs the tests found), and `SECURITY.md`.
 - `mog(a, b)`: returns whichever value mogs the other and prints `🗿 X mogs Y` to stderr. Numbers are compared by size and anything else by `aura`.
@@ -19,6 +19,10 @@ This release is mostly about trust. I wanted to be able to say what Aryan guaran
 ### Changed
 - `sort` on `[int]` and `[float]` uses a merge sort specialized for the element type, which is about 5x faster. The data pipeline benchmark went from 0.50 s to 0.19 s.
 - Rewrote all documentation, and added the "Limitations and non-goals" section to the README.
+- `not` binds looser than comparisons (`not a == b` is `not (a == b)`), and `??` binds tighter than comparisons (`x ?? 0 > 2` is `(x ?? 0) > 2`).
+- Deep recursion now prints `💥 aryan panic: the program crashed (stack overflow ...)` and exits with status 101.
+- `parse_float("1e999")` is a failure instead of `inf`.
+- Annotated lambda parameters are checked against what the builtin passes, so `[1, 2].map(|x: str| x)` is a compile error.
 - The version is now 1.1.0.
 
 ### Removed
@@ -38,9 +42,17 @@ Every bug below was found by the new runtime tests or the sanitizers, and each h
 - `to_csv` dropped a row that had a single empty field.
 - `Tatted(x)` read past the end of truncated UTF-8.
 
+Writing the formal spec (`docs/semantics.md`) found 7 compiler bugs, which are also fixed:
+- Returning a `chant` loop variable moved the element instead of copying it, so changing the result changed the original.
+- `range` and `fill` with huge counts wrapped the allocation size and overflowed the heap. They now exit with status 102 and `aryan: that's too big to fit in memory`.
+- `to_int`, `floor`, `ceil`, and `round` of a `nan` or an out-of-range float were undefined behaviour. They now panic, and `--safe` adds `-fsanitize=float-cast-overflow`.
+- `chant i in a..=9223372036854775807` looped forever.
+- A wrongly annotated lambda parameter compiled and misread its argument.
+- Operands and call arguments were evaluated in a different order by `clang` and `gcc`. They are now evaluated left to right everywhere.
+- `spell f() => g()` failed to compile when `g` returns `!`.
+
 ### Known limitations
-- Memory is still never freed. See `docs/roadmap.md`.
-- `to_int`, `floor`, `ceil`, and `round` use a plain C cast, which is undefined behaviour in C for `nan` and out-of-range values.
+- Memory is still never freed. See `docs/roadmap.md`. A deep recursion that allocates can run out of memory before it overflows the stack.
 
 ## [1.0.0] - 2026-11-29
 
