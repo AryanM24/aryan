@@ -58,7 +58,13 @@ fn cases_produce_expected_output() {
                 continue;
             }
         };
-        let out = aryan().arg("run").arg(&path).output().expect("failed to launch aryan");
+        // ARYAN_TEST_SAFE=1 runs every case under AddressSanitizer + UBSan (`--safe`)
+        let mut cmd = aryan();
+        cmd.arg("run");
+        if std::env::var_os("ARYAN_TEST_SAFE").is_some() {
+            cmd.arg("--safe");
+        }
+        let out = cmd.arg(&path).output().expect("failed to launch aryan");
         let actual = String::from_utf8_lossy(&out.stdout).to_string();
         if actual != expected {
             failures.push(format!(
