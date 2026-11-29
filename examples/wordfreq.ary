@@ -1,0 +1,17 @@
+# Word frequencies: lower, words, tally, top 5.
+text := [
+  "The quick brown fox jumps over the lazy dog",
+  "the dog barks and the fox runs away",
+  "A quick fox is a happy fox",
+  "the end"
+].join(" ")
+
+counts := text.lower.words.tally
+ranked := counts.keys.sort_by_desc(|w| counts[w] ?? 0)
+
+chant w in ranked.take(5) {
+  n := counts[w] ?? 0
+  bar := "#".repeat(n)
+  shout("{w.pad_right(6)} {bar} {n}")
+}
+shout("{counts.len} distinct words")

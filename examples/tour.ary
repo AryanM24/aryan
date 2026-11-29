@@ -1,0 +1,52 @@
+# A quick tour of Aryan. Run it with:  aryan examples/tour.ary
+
+critter Pos { x: int, y: int }
+
+# bindings: := is immutable, brew is mutable
+name := "world"
+brew total = 0
+chant i in 1..=10 { total += i }
+shout("hello {name}! 1..10 sums to {total}")
+
+# spells (functions): one-liners infer their return type
+spell square(x: int) => x * x
+spell describe(n: int) -> str {
+  perhaps n < 0 { yeet "negative" }
+  perhaps n == 0 { yeet "zero" }
+  "positive"
+}
+shout("{square(12)} is {describe(square(12))}")
+
+# lists, ranges, vectorized math and masks
+xs := (1..=10)^2
+shout(xs)
+shout(xs[xs > 50])
+shout(xs |> filter(_ % 2 == 0) |> sum)
+shout(xs.map(_ + 1).reverse.take(3))
+
+# maps remember insertion order, lookups are optional
+brew counts = {"apples": 0}
+counts["apples"] += 3
+counts["pears"] += 1
+shout(counts)
+shout(counts["pears"] ?? 0)
+shout(counts["kiwis"] ?? -1)
+
+# critters (structs) have value semantics
+a := Pos { x: 3, y: 4 }
+brew b = a
+b.x = 30
+shout("{a} vs {b}")
+
+# results: oops fails, try passes failure up, peek branches
+spell safe_div(a: int, b: int) -> !int {
+  perhaps b == 0 { oops "can't divide {a} by zero" }
+  a / b
+}
+peek v = safe_div(10, 2) { shout("ok {v}") } otherwise err { shout("failed: {err}") }
+peek v = safe_div(1, 0) { shout("ok {v}") } otherwise err { shout("failed: {err}") }
+
+# strings are unicode-aware
+s := "héllo wörld"
+shout("{s.len} chars, shouted: {s.upper}, sliced: {s[0..5]}")
+shout(s.words.map(_.reverse))

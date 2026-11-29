@@ -1,0 +1,6 @@
+# naive recursive fibonacci: pure function-call speed
+spell fib(n: int) -> int {
+  n < 2 ? n : fib(n - 1) + fib(n - 2)
+}
+
+shout(fib(40))

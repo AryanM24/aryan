@@ -1,0 +1,16 @@
+# Descriptive statistics in a handful of lines.
+data := [12.5, 15.0, 14.2, 13.8, 90.0, 14.9, 15.3, 13.1, 14.4, 15.6]
+
+shout("n        = {data.len}")
+shout("mean     = {fixed(data.mean, 2)}")
+shout("median   = {fixed(data.median, 2)}")
+shout("stddev   = {fixed(data.stddev, 2)}")
+shout("p90      = {data.percentile(90)}")
+shout("min/max  = {data.min ?? 0.0} / {data.max ?? 0.0}")
+shout("outliers = {data.sus}")
+
+clean := data.filter(_ < 50.0)
+shout("clean mean = {fixed(clean.mean, 2)}")
+shout("running totals: {clean.cumsum.map(|x| fixed(x, 1))}")
+shout("normalized: {clean.normalize.map(|x| fixed(x, 2))}")
+shout("steps: {clean.diff.map(|x| fixed(x, 1))}")

@@ -1,0 +1,38 @@
+# CSV in, report out: group, aggregate, sort, print.
+
+critter Sale { region: str, units: int, price: float }
+critter Summary { region: str, orders: int, revenue: float }
+
+path := "/tmp/aryan_sales.csv"
+lines := [
+  "region,item,units,price",
+  "north,widget,10,2.5",
+  "south,widget,4,2.5",
+  "north,gadget,3,10.0",
+  "east,gadget,7,10.0",
+  "south,gizmo,12,4.25",
+  "east,widget,5,2.5",
+  "west,gizmo,2,4.25"
+]
+try write_file(path, lines.join("\n") ++ "\n")
+
+rows := try read_csv(path)
+spell to_sale(r: [str]) -> Sale {
+  Sale { region: r[0], units: parse_int(r[2]) ?? 0, price: parse_float(r[3]) ?? 0.0 }
+}
+sales := rows.drop(1).map(|r| to_sale(r))
+
+groups := sales.group_by(_.region)
+brew summaries: [Summary] = []
+chant region, group in groups {
+  revenue := group.map(|s| to_float(s.units) * s.price).sum
+  summaries.push(Summary { region: region, orders: group.len, revenue: revenue })
+}
+ranked := summaries.sort_by_desc(_.revenue)
+
+header := [["region", "orders", "revenue"]]
+table(header ++ ranked.map(|s| [s.region, str(s.orders), fixed(s.revenue, 2)]))
+bars(ranked.map(_.region), ranked.map(_.revenue))
+
+units := sales.map(_.units)
+shout("total units: {units.sum}, mean per sale: {fixed(units.mean, 2)}")

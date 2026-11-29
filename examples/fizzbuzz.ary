@@ -1,0 +1,4 @@
+# FizzBuzz, the Aryan way: one spell, one loop.
+spell fb(i: int) => i % 15 == 0 ? "FizzBuzz" : i % 3 == 0 ? "Fizz" : i % 5 == 0 ? "Buzz" : str(i)
+
+chant i in 1..=30 { shout(fb(i)) }

@@ -1,0 +1,16 @@
+# count primes below 5,000,000 by trial division
+spell is_prime(n: int) -> bool {
+  perhaps n < 2 { yeet nope }
+  brew d = 2
+  spin d * d <= n {
+    perhaps n % d == 0 { yeet nope }
+    d += 1
+  }
+  yep
+}
+
+brew count = 0
+chant n in 0..5000000 {
+  perhaps is_prime(n) { count += 1 }
+}
+shout(count)

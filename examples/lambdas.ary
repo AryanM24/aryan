@@ -1,0 +1,27 @@
+# Lambdas, placeholders, pipelines and closures.
+spell adder(n: int) -> spell(int) -> int { |x| x + n }
+spell twice(f: spell(int) -> int, x: int) => f(f(x))
+
+add5 := adder(5)
+shout(add5(10))
+shout(twice(|x| x * 3, 7))
+
+xs := [3, 1, 4, 1, 5, 9, 2, 6]
+shout(xs.map(_ * 2))
+shout(xs.filter(_ > 3))
+shout(reduce(xs, 0, _ + _))
+shout(xs |> filter(_ > 2) |> map(_ ^ 2) |> sum)
+
+# closures capture by value
+brew limit = 4
+big := |x: int| x > limit
+limit = 100
+shout(xs.filter(big))
+
+shout(nest(1, 10, _ * 2))
+shout(nest_list(1, 5, |x| x * 3))
+shout(scan(xs, 0, _ + _))
+shout(zip_with([1, 2, 3], [10, 20, 30], _ + _))
+shout(xs.any(_ > 8))
+shout(xs.all(_ > 1))
+shout(xs.count(_ % 2 == 1))

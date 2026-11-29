@@ -1,0 +1,17 @@
+# Whole-list math without loops.
+xs := (1..=10)^2
+shout(xs)
+shout(xs * 2 + 1)
+shout(xs > 20)
+shout(xs[xs > 20])
+shout(xs[(xs > 20) and (xs < 80)])
+shout("{xs.count(_ % 2 == 0)} even squares")
+shout("{(xs > 20).sum} squares above 20")
+shout("dot(xs, xs) = {dot(xs, xs)}")
+shout(xs + reverse(xs))
+
+temps := [18.5, 21.0, 25.5, 30.0]
+shout(temps * 1.8 + 32.0)
+shout(sqrt(linspace(0.0, 1.0, 5)))
+shout(-temps)
+shout(round(temps))

@@ -1,0 +1,27 @@
+# Collatz chains: how long until we hit 1?
+spell steps(n: int) -> int {
+  brew x = n
+  brew count = 0
+  spin x != 1 {
+    x = even(x) ? x / 2 : 3 * x + 1
+    count += 1
+  }
+  count
+}
+
+shout("27 takes {steps(27)} steps")
+
+# the first few terms of the chain for 27
+shout(nest_list(27, 10, |x| even(x) ? x / 2 : 3 * x + 1))
+
+# longest chain below 10000
+brew best = 1
+brew best_steps = 0
+chant n in 1..10000 {
+  s := steps(n)
+  perhaps s > best_steps {
+    best = n
+    best_steps = s
+  }
+}
+shout("longest below 10000: {best} ({best_steps} steps)")

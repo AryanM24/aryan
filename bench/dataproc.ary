@@ -1,0 +1,13 @@
+# generate 2M floats, filter, map, reduce, sort
+xs := range(2000000).map(|i| to_float(i * 7919 % 1000) * 0.5)
+big := xs.filter(_ > 100.0)
+scaled := big.map(_ * 2.0)
+sorted := scaled.sort
+n := scaled.len
+
+shout(n)
+shout(to_int(scaled.sum))
+shout(to_int(scaled.mean))
+shout(to_int(sorted[0]))
+shout(to_int(sorted[n / 2]))
+shout(to_int(sorted[n - 1]))

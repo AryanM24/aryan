@@ -1,0 +1,38 @@
+# No null, no exceptions: ?T for "maybe", !T for "might fail".
+
+spell parse_age(s: str) -> !int {
+  n := try parse_int(s)
+  perhaps n < 0 or n > 150 { oops "{n} is not a believable age" }
+  n
+}
+
+spell label(s: str) -> !str {
+  age := try parse_age(s)      # failure bubbles up
+  "age {age}"
+}
+
+spell second_plus_one(xs: [int]) -> ?int {
+  x := try get(xs, 1)          # nothing bubbles up
+  x + 1
+}
+
+shout(second_plus_one([5, 9, 2]))
+shout(second_plus_one([5]))
+shout(second_plus_one([5]) ?? -1)
+
+chant input in ["42", "abc", "200"] {
+  peek text = label(input) {
+    shout("{input} -> {text}")
+  } otherwise err {
+    shout("{input} -> failed: {err}")
+  }
+}
+
+m := {"a": 1}
+shout(m["a"] ?? 0)
+shout(m["zzz"] ?? 0)
+peek v = m["zzz"] { shout("found {v}") } otherwise missing { shout("no zzz") }
+
+# an uncaught oops at the top level ends the program with a message
+try parse_age("-4")
+shout("never printed")

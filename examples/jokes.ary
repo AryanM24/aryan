@@ -1,0 +1,34 @@
+# Every joke builtin, in one place. Some are random, none are sensible.
+Tatted()
+shout(Tatted("aryan"))
+shout(Tatted(2026))
+
+xs := [10, 12, 11, 13, 12, 95, 11, 12]
+shout(mid(xs))
+shout(sigma(xs))
+shout(goat(xs))
+shout(flop(xs))
+shout(sus(xs))
+shout(cook(xs).len)
+
+shout(highkey("quiet"))
+shout(lowkey("LOUD"))
+shout(rizz("hello there"))
+shout(delulu(nope))
+shout(ratio(3, 4))
+
+secret := based("aryan rocks")
+shout(secret)
+shout(unbased(secret) ?? "?")
+
+shout(vibe_check())
+shout(npc())
+shout(yap(6))
+shout(aura("aryan"))
+shout(bet())
+
+fr(1 + 1)
+bruh("this is fine")
+no_cap(1 + 1 == 2, "math broke")
+touch_grass(100)
+perhaps xs.len > 100 { skill_issue("that was never going to happen") }
