@@ -256,25 +256,28 @@ unless stated.
 | level | operators | associativity | notes |
 |---|---|---|---|
 | 1 | `\|>` | left | right side must be a call `f(args)` or a bare name `f` |
-| 2 | `c ? a : b` | right | `a` and `b` are level 2 expressions (no `\|>`) |
-| 3 | `??` | right | |
-| 4 | `or` | left | |
-| 5 | `and` | left | |
+| 2 | `c ? a : b` | right | `c` is an `or`-level expression; `a` and `b` are level 2 expressions (no `\|>`) |
+| 3 | `or` | left | |
+| 4 | `and` | left | |
+| 5 | `not` (prefix) | right | its operand is a level 6 expression, so `not a == b` is `not (a == b)` |
 | 6 | `==` `!=` `<` `<=` `>` `>=` `in` | left | same level, so `a < b < c` is `(a < b) < c` |
-| 7 | `..` `..=` | none | at most one per expression; operands are level 8 |
-| 8 | `+` `-` `++` | left | `-` is binary only on the same line |
-| 9 | `*` `/` `%` | left | |
-| 10 | prefix `-` `not` `try` | right | operand is a level 10 expression |
-| 11 | `^` | right | base is a postfix expression, exponent is a level 10 expression |
-| 12 | postfix `.name` `.name(args)` `[...]` | left | |
+| 7 | `??` | right | tighter than comparisons: `x ?? 0 > 2` is `(x ?? 0) > 2` |
+| 8 | `..` `..=` | none | at most one per expression; operands are level 9 |
+| 9 | `+` `-` `++` | left | `-` is binary only on the same line |
+| 10 | `*` `/` `%` | left | |
+| 11 | prefix `-` `try` (and `not` in operand position) | right | operand is a level 11 expression |
+| 12 | `^` | right | base is a postfix expression, exponent is a level 11 expression |
+| 13 | postfix `.name` `.name(args)` `[...]` | left | |
 
 Consequences worth knowing:
 
-- Unary operators bind tighter than every binary operator except `^`. So `-2 ^ 2` is
+- Unary `-` and `try` bind tighter than every binary operator except `^`. So `-2 ^ 2` is
   `-(2 ^ 2)`, and `2 ^ -1` parses. `a ^ b ^ c` is `a ^ (b ^ c)`.
-- `not a == b` is `(not a) == b`, not `not (a == b)`. Likewise `try f(x) + 1` is
-  `(try f(x)) + 1`, and `try x ?? y` is `(try x) ?? y`.
-- `??` is looser than comparison and `or`: `x ?? 3 > 2` is `x ?? (3 > 2)`.
+- `not` is loose: `not a == b` is `not (a == b)` and `not a and b` is `(not a) and b`.
+  Where an operand is expected (`a == not b`, `a and not b`) it still works as a prefix.
+- `try f(x) + 1` is `(try f(x)) + 1`, and `try x ?? y` is `(try x) ?? y`.
+- `??` is tighter than comparison and looser than `..` and arithmetic: `x ?? 1 + 2` is
+  `x ?? (1 + 2)`, `x ?? 5 ?? 6` is `x ?? (5 ?? 6)`.
 - `..` is tighter than comparisons and looser than `+`: `1..n + 1 == xs` is
   `(1..(n + 1)) == xs`.
 - `|>` is the loosest: `a + b |> f` is `f(a + b)`.
@@ -592,10 +595,10 @@ If `ρ` is `void`, the call is only usable as a statement.
   at the moment the lambda expression is evaluated. Later changes to the outer variable are
   not seen, and the lambda cannot change its copy. Captured variables are immutable inside.
   Nested lambdas capture through each other.
-- Note (hole): if a lambda parameter has an annotation and the lambda is passed to a
-  *builtin* (`map`, `filter`, ...), the annotation is not compared to the type the builtin
-  expects. `[1, 2].map(|x: str| x)` compiles and misreads ints as strings. User spells with
-  spell-typed parameters do check this (6, item 5).
+- An annotation on a lambda parameter must equal the parameter type the context expects
+  (a user spell's spell-typed parameter, or the type a builtin such as `map` passes in).
+  Otherwise it is a compile error: ``[1, 2].map(|x: str| x)`` is rejected ("`x` is annotated
+  as `str`, but here it will be given a `int`").
 
 ### 4.7 Optionals and results
 
@@ -712,8 +715,9 @@ and takes the last value.
   Slicing never panics. `a..=b` means `a..(b+1)`. The result is a new list (or a new
   string value). `xs[..]` is a full copy.
 - `a..b` as an ordinary expression is the list `[a, a+1, ..., b-1]` of type `[int]`
-  (empty if `b <= a`); `a..=b` is `a..(b+1)`. Note: `x..=9223372036854775807` has
-  `b + 1` wrapping around, so it is the empty list.
+  (empty if `b <= a`); `a..=b` is the list `[a, ..., b]` and is correct up to
+  `9223372036854775807` (`len(9223372036854775806..=9223372036854775807)` is 2). In a
+  slice the `+1` saturates, so `xs[1..=9223372036854775807]` keeps everything from index 1.
 
 ### 4.10 Operators and element-wise (broadcast) evaluation
 
@@ -836,9 +840,9 @@ For `spell f(x1: τ1..) => e` with no `->`:
    what `f` returns yet"). That includes itself (so recursion needs an explicit
    `-> T`) and spells defined later in the file.
 
-Note (quirk): an arrow spell cannot return a bare `!`. `spell f() => g()` with
-`g: spell() -> !` infers `!` and then fails with "can't carry a value". Write a block
-body, `spell f() -> ! { try g() }`.
+A `=>` body whose type is `!` passes through when the spell returns `!`:
+`spell f() => g()` with `g: spell() -> !` is a spell returning `!` (it returns `g()`'s
+result unchanged).
 
 ### 4.13 Statements: remaining rules
 
@@ -937,42 +941,30 @@ chant v in xs { xs.push(v * 10) }     # visits 1, 2, 3 only; xs ends with 6 item
 **R4: closures.** Capturing retains each captured value at closure creation time.
 
 **R5: returning a local moves it.** In `yeet x`, if `x` is a plain local variable of the
-spell (a `summon`/`brew` variable, a parameter, or a loop variable), the value is returned
-without retaining. This is safe because the variable is dying, as long as everything else
+spell that was introduced by `summon`/`brew`/`:=` or is a parameter, the value is returned
+without retaining. Loop variables of `chant` and the binders of `peek` are "views": they
+refer to a value that something else still holds (an element of the iterated list or map),
+so returning one follows R1 and retains it, as for any other place. This is safe because the variable is dying, as long as everything else
 that refers to the same buffer holds its own count. Parameters are safe because the caller
 retains place arguments (R1). Any other returned expression follows R1.
 
-Note (bug, 6 item 1): R5 is not safe for loop variables of `chant x in xs` and
-`chant k, v in m`. Those are bound to the elements in place, without a retain. Returning
-one hands the caller a value that shares a buffer with an element of the original list or
-map, with `rc` still 1. Mutating the result in place then changes the original:
-
-```
-spell second(g: [[int]]) -> [int] {
-  chant i, r in g { perhaps i == 1 { yeet r } }
-  yeet []
-}
-grid := [mk(), mk()]            # mk() builds a list with spare capacity
-brew r = second(grid)
-r[0] = 42
-shout(grid)                      # shows grid[1] changed, although grid was never assigned to
-```
-
-The same happens for map values. Two workarounds that were checked: bind the value first
-(`copy := r` retains it, so `yeet copy` returns a buffer with `rc` 2), or return a slice
-copy (`yeet r[..]`).
+(In version 1.0 loop variables were moved on `yeet`, so a mutation of the returned list
+changed the original list in place. That was fixed in 1.1; see section 6.)
 
 ### 5.3 Evaluation order
 
-Statements run in order. Inside expressions the intent is left to right, but the compiler
-translates expressions to C expressions, and C leaves some orders open.
+Statements run in order. Inside expressions the order is left to right except where
+noted below.
 
-Defined (sequenced in the generated code):
+Defined:
 
-- `and` and `or` on bools short circuit. `c ? a : b` evaluates only the chosen branch.
+- Binary operands are evaluated left to right. `and` and `or` on bools short circuit
+  (the right side runs only if needed). `c ? a : b` evaluates only the chosen branch.
   `a ?? b` evaluates `b` only if needed. `try` returns as soon as it fails.
-- List literal elements are evaluated left to right. String interpolation parts are
-  evaluated left to right.
+- The arguments of a user spell, and of a spell value, are evaluated left to right (they
+  are bound to temporaries before the call). Checked with clang and with
+  `ARYAN_CC=gcc`: `add(p(3), p(4))` prints `p3` then `p4` under both.
+- List literal elements and string interpolation parts are evaluated left to right.
 - A map literal evaluates its pairs in order, but within each pair the **value is evaluated
   before the key**.
 - In an assignment `t = e`, the right side `e` is evaluated **before** any expressions in
@@ -983,14 +975,15 @@ Defined (sequenced in the generated code):
 - Higher-order builtins (`map`, `filter`, `each`, `reduce`, ...) call the spell on elements
   in index order; `any`, `all` and `find` stop at the first decisive element.
 
-Unspecified:
+- The fields of a critter literal, in the order they are written in the source (not the
+  order the critter declares them). `Q { b: p(5), a: p(6) }` runs `p(5)` first. Each field is
+  bound to a temporary before the struct is built, so this holds on every C compiler.
 
-- The order of evaluation of the two operands of a binary operator, of the arguments of a
-  call, and of the field initialisers of a critter literal. These become plain C
-  expressions. With clang (the default) arguments happen to be evaluated left to right; with
-  gcc (`ARYAN_CC=gcc`) they are evaluated right to left (checked: `add(p(3), p(4))` prints
-  `p4` before `p3`). The difference is only visible if the operands have side effects
-  (printing, `input`, `random`, or `pop`/`push` through places). Do not depend on it.
+Not guaranteed:
+
+- The arguments of builtins are evaluated in the order the builtin's expansion uses. In the
+  cases checked (`max`, `clamp`, `replace`, `zip_with`) this is left to right, but the
+  language does not promise it. If you need an order, bind the values to variables first.
 
 ### 5.4 Numbers
 
@@ -1007,7 +1000,8 @@ Unspecified:
   panic. `%` on floats is C `fmod`. Comparisons with `nan` are false (and `!=` is true).
 - `to_int(f)` truncates toward zero. `floor`, `ceil` and `round` on a float return an
   `int` (`round` rounds half away from zero). On an `int` they are the identity. For `nan`,
-  infinities and values outside the `int` range these conversions are not defined (6, item 3).
+  infinities and values outside the `int` range, the conversion panics (exit 101, "can't turn ... into an int
+  (it doesn't fit in 64 bits)"). `--safe` builds also enable `-fsanitize=float-cast-overflow`.
 - Int and float never mix. `to_float(i)` and `to_int(f)` are the only conversions, plus the
   builtins that take a float and also accept an int.
 
@@ -1038,6 +1032,7 @@ token, of the `[` for an index, or of the method or call name. The panics are:
 - mask length different from the list length; element-wise operator on lists of different
   lengths; `dot` of lists of different lengths;
 - `/` or `%` by zero; `int ^` negative;
+- `to_int`, `floor`, `ceil`, `round` of `nan` or of a float outside the `int` range;
 - `chunk` with size `<= 0`; `range` with step `0`; `random_int(lo, hi)` with `lo > hi`;
   `percentile` with `p` outside `0..100`; `ord("")`.
 
@@ -1049,30 +1044,36 @@ Other ways a program stops:
 | `skill_issue(msg)` | `💀 skill issue (line N): msg` | 1 |
 | `no_cap(false, msg)` | `🧢 cap detected (line N): msg` | 1 |
 | `exit(n)` | none (stdout is flushed) | `n` (modulo 256, as the OS does) |
-| out of memory | `aryan: out of memory` | 102 |
+| out of memory, or a list/map/string size that overflows | `aryan: out of memory` / `aryan: that's too big to fit in memory` | 102 |
+| stack overflow (deep recursion) | a panic message | 101 |
 | end of `main` | none | 0 |
 
 `bruh(msg)` and `fr(x)` only write to standard error and continue. Standard output is fully
 buffered (64 KiB) and is flushed at normal exit, by `exit`, before any panic or oops
 message, and before any write to standard error by the runtime. Output from `shout` and
 `whisper` is therefore in program order relative to those messages, but a crash that is not
-reported by Aryan (a stack overflow, a signal) can lose buffered output.
+reported by Aryan (a signal other than SIGSEGV/SIGBUS from a stack overflow) can lose
+buffered output.
 
 The compiler itself exits with 1 for a compile error, 2 for a usage error, and 3 if the C
 compiler fails (which would be a compiler bug).
 
+Stack overflow: a SIGSEGV/SIGBUS handler on an alternate stack prints a panic message and
+exits with 101. It is not installed in `--safe` (AddressSanitizer) builds. Whether
+unbounded recursion overflows at all depends on the C compiler: clang may turn simple
+recursion into a loop. The handler was checked by building a doubly recursive spell and
+running it with `ulimit -s 1024`, which printed the panic and exited with 101.
+
 ### 5.7 What is defined and what is not
 
 The aim of the design is that no behaviour reachable from a type-correct Aryan program is
-undefined in C. The following are all defined: integer overflow (wraps), division
-(panics on zero, wraps on `MIN / -1`), indexing (panics), slicing (clamps), missing map
-keys (`?τ`), `nothing` (only `?τ` can hold it), reading a map entry (never reads
-uninitialised memory; new entries are zeroed), and aliasing (there is none).
+undefined in C. The following are defined: integer overflow (wraps), division (panics on
+zero, wraps on `MIN / -1`), float to int conversion (panics when it does not fit), indexing
+(panics), slicing (clamps), missing map keys (`?τ`), `nothing` (only `?τ` can hold it),
+reading a map entry (never reads uninitialised memory; new entries are zeroed), list and map
+sizes (checked for overflow, exit 102), and aliasing (there is none).
 
-The following are known exceptions, listed in section 6: float to int conversion of
-out-of-range values, size overflow for huge list sizes, the unspecified evaluation order of
-operands, deep recursion, the loop variable move in 5.2, and the lambda annotation hole in
-4.6.
+The exceptions are listed in section 6.
 
 ### 5.8 Display formats
 
@@ -1097,58 +1098,53 @@ spell values; map int keys quoted).
 
 ## 6. Known gaps and not yet specified
 
-These are things the implementation does that look wrong, or where the language does not say
-anything. Items 1 to 5 look like bugs in the compiler or runtime.
+### Fixed in 1.1
 
-1. **Returning a `chant` loop variable breaks value semantics.** (5.2, R5.)
-   `src/codegen/mod.rs:728` treats every local, including loop variables, as safe to move on
-   `yeet`. The loop variables are bound to elements without a retain at `mod.rs:861-863`
-   (lists) and `mod.rs:840-842` (map values). A mutation of the returned list then changes
-   the original list in place.
-2. **Heap overflow for huge list sizes.** `ar_list_alloc` (`src/runtime/list.c:19`) computes
-   `sizeof(ar_lbuf) + cap * esz` in `size_t` without an overflow check. `range(0, 2305843009213693952)`
-   or `fill(2305843009213693952, 7)` wraps to a tiny allocation and then writes far past it
-   (confirmed with `--safe`: heap-buffer-overflow). Counts near `2^63 / sizeof(elem)` fail
-   cleanly with exit 102.
-3. **Float to int conversions are C undefined behaviour out of range.** `to_int`
-   (`builtins.rs:249`) and `floor`/`ceil`/`round` (`builtins.rs:275`) cast with
-   `(int64_t)`. For `nan`, infinities and values beyond the `int` range the result depends
-   on the target machine and compiler (on x86-64 with clang, `to_int(nan)` gave
-   `-9223372036854775808`, and a huge `floor` gave `9223372036854775807`). `--safe` does not
-   flag it.
-4. **`chant i in a..=9223372036854775807` never terminates.** The loop is a C `for` with
-   `i <= end; i++` (`mod.rs:821-822`); after the last value `i++` wraps to the minimum and
-   the test is true again. (The list form `a..=b` wraps the other way and is empty, 4.9.)
-5. **Annotated lambda parameters are not checked against builtins.** (4.6.)
-   `fn_arg`/`lambda` (`expr.rs:630-632`, `expr.rs:550-552`) take the annotation as the type
-   without comparing it with what the builtin will pass in. `[1, 2].map(|x: str| x)` and
-   `[1, 2].map(|x: float| x)` compile and misread the integers.
-6. **Evaluation order of operands and call arguments is unspecified** (5.3). The compiler
-   emits `(a op b)` and `g_f(a, b)` (`expr.rs:496`, `expr.rs:696`) and does not sequence
-   them. clang and gcc differ.
-7. **`=>` spells cannot return a bare `!`.** (4.12, `mod.rs:614` and `mod.rs:721-724`.)
-8. **Dead check:** "`yeet` can't be used inside a lambda" (`mod.rs:713`) is unreachable,
-   since lambda bodies are expressions and cannot contain `yeet`. The `try` check
-   (`expr.rs:214`) is reachable.
-9. **No stack overflow check.** Deep or unbounded recursion crashes the process (a signal,
-   not an Aryan panic), and buffered output may be lost.
-10. **Memory is never freed.** Strings, closure environments and list and map buffers that
-    become unreachable stay allocated (5.1).
-11. **Nested optionals.** `??τ` cannot be written, but builtins like `get` on a `[?int]`
-    produce one internally. Its behaviour (display, `??`, `peek`) works for simple cases but
-    is not specified.
-12. **No literal for the smallest `int`**, no exponent notation for floats, no hex, no
-    character literals (1.3).
-13. **Shadowing** in the same scope is silent. `x := 1` then `x := "a"` is legal.
-14. **Equality** exists only for int, float, str and bool scalars. There is no `==` on
-    lists (element-wise only), critters, maps, optionals or spell values. `in` works only on
-    scalar lists, maps (keys) and strings.
-15. **Invalid UTF-8** in strings read from files or stdin: not specified (5.5).
-16. **Float formatting uses the C library.** The shortest round-trip search assumes
+These were found while writing the first version of this document and are fixed; the text
+above describes the new behaviour.
+
+- Returning a `chant` loop variable or a `peek` binder aliased the original list or map
+  (they are now "views" and are retained on `yeet`, 5.2 R5).
+- List, map and string sizes could overflow `size_t` and cause a heap overflow
+  (`range(0, 2305843009213693952)`); sizes are now checked, exit 102.
+- `to_int`, `floor`, `ceil` and `round` on `nan` or out-of-range floats were C undefined
+  behaviour; they now panic (5.4).
+- `chant i in a..=9223372036854775807` never ended, and `(a..=MAX)` as a list was empty
+  (4.9, 5.4).
+- Annotated lambda parameter types were not checked against builtins (4.6).
+- Operand and call argument evaluation order depended on the C compiler (5.3).
+- `=>` spells could not return a bare `!` (4.12).
+- Precedence of `not` and `??` (2.4), `parse_float` accepting non-finite values, and stack
+  overflow crashing without a message (5.6).
+- Critter literal fields ran in an order chosen by the C compiler (5.3).
+- Slices ending at `..=9223372036854775807` wrapped and came out empty (4.9).
+- The unreachable "`yeet` can't be used inside a lambda" check was removed.
+
+### Still open
+
+1. **Builtin argument order is not promised.** The builtins checked run their arguments
+   left to right, but the language does not guarantee it (5.3).
+2. **Memory is never freed.** Strings, closure environments and list and map buffers that
+   become unreachable stay allocated (5.1).
+3. **Stack depth is not limited by the language.** Overflow is reported as a panic only
+   where the signal handler is installed (5.6).
+4. **Nested optionals.** `??τ` cannot be written, but builtins like `get` on a `[?int]`
+   produce one internally. Display, `??` and `peek` work in simple cases but are not
+   specified.
+5. **No literal for the smallest `int`**, no exponent notation for floats, no hex, no
+   character literals (1.3).
+6. **Shadowing** in the same scope is silent. `x := 1` then `x := "a"` is legal.
+7. **Equality** exists only for int, float, str and bool scalars. There is no `==` on
+   lists (element-wise only), critters, maps, optionals or spell values. `in` works only on
+   scalar lists, maps (keys) and strings.
+8. **Invalid UTF-8** in strings read from files or stdin: not specified (5.5).
+9. **Float formatting uses the C library.** The shortest round-trip search assumes
     `strtod` and `snprintf` behave as in glibc.
-17. **A bare spell name is a value, not a call.** `hi` on its own line does nothing; you
+10. **A bare spell name is a value, not a call.** `hi` on its own line does nothing; you
     need `hi()`. The compiler does not warn.
-18. **Gaps in the language itself** (by design for now): no modules or imports, no global
+11. **A line that starts with a binary operator other than `-` continues the previous
+    statement** (1.7).
+12. **Gaps in the language itself** (by design for now): no modules or imports, no global
     variables or constants, no user generics, no overloading, no recursive lambdas, no
     pattern matching, no methods on critters other than the `x.f(y)` call rewrite, no
     mutation of captured variables, no way to compare two lists for equality in one
@@ -1186,7 +1182,7 @@ arguments. For the complete list see `stdlib.md`. `T`, `A`, `R` are element type
 | `sum`, `product` | `[int] -> int`, `[float] -> float` | `sum([bool])` counts `yep`; empty gives 0 / 1 |
 | `mean`, `median`, `stddev`, `variance` | `[int] or [float] -> float` | empty list gives `nan` |
 | `min(xs)`, `max(xs)` | `[T] -> ?T` | scalar element types; `min(a, b)` takes two values of one numeric or str type |
-| `parse_int(s)`, `parse_float(s)` | `str -> !int`, `!float` | failure message names the text |
+| `parse_int(s)`, `parse_float(s)` | `str -> !int`, `!float` | failure message names the text; `parse_float` also fails for results that are not finite (`"1e999"`, `"nan"`) |
 | `read_file`, `read_lines`, `read_csv`, `write_file`, `append_file` | results | failure message includes the OS error |
 | `input()`, `env(name)` | `-> ?str` | |
 | `mog(a, b)` | `T, T -> T` | returns the winner and prints `🗿 <w> mogs <l>` to stderr; numbers by size (ties go to `a`), other types by `aura` |

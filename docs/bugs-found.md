@@ -1,6 +1,6 @@
 # Bugs Found by the Test Tooling
 
-A language that claims to be safe should show its mistakes. This page lists the real bugs that my tests and sanitizers have caught in Aryan, what broke, which tool found it, and how I fixed it. The first fourteen were in the C runtime that sits underneath the compiler, which says something about where the risk lives when you compile to C: the compiler can be careful and the runtime can still hold undefined behaviour. A second group of seven turned up later, in the compiler itself, while I was writing the formal spec.
+A language that claims to be safe should show its mistakes. This page lists the real bugs that my tests and sanitizers have caught in Aryan, what broke, which tool found it, and how I fixed it. The first fourteen were in the C runtime that sits underneath the compiler, which says something about where the risk lives when you compile to C: the compiler can be careful and the runtime can still hold undefined behaviour. A second group of nine turned up later, in the compiler itself, while I was writing the formal spec.
 
 The tools are described in [safety.md](safety.md). The bugs in the second group were found by a different method, which is writing down the rules in [semantics.md](semantics.md) and then testing each sentence. In short, `tests/runtime/` holds 575 unit tests that run under AddressSanitizer (ASan) and UndefinedBehaviorSanitizer (UBSan), `tests/robustness.rs` mutates programs to make sure the compiler never crashes, and the benchmarks in `bench/` catch speed problems. Each fix below has a unit test that fails without it.
 
@@ -142,7 +142,7 @@ The tools are described in [safety.md](safety.md). The bugs in the second group 
 
 ## Found by writing the formal spec
 
-Writing [semantics.md](semantics.md), the grammar and typing rules, found 7 real bugs in the compiler. The method was simple: for each rule I wrote down, I wrote a tiny program that tests it, and several of them failed. Each fix has a test, and the first one is in `tests/cases/regressions.ary`.
+Writing [semantics.md](semantics.md), the grammar and typing rules, found 9 real bugs in the compiler. The method was simple: for each rule I wrote down, I wrote a tiny program that tests it, and several of them failed. Each fix has a test, and the first one is in `tests/cases/regressions.ary`.
 
 ### 15. Returning a `chant` loop variable broke value semantics
 
@@ -199,6 +199,22 @@ Writing [semantics.md](semantics.md), the grammar and typing rules, found 7 real
 **How it was found.** Writing the rule for the `=>` form and trying each return type.
 
 **Fix.** The result is passed straight through.
+
+### 22. Critter fields were evaluated in an order the C compiler picked
+
+**What broke.** In `Q { b: p(5), a: p(6) }`, clang ran `p(6)` first because the fields became C designated initialisers, and C does not fix the order of those. The same program could print differently on gcc.
+
+**How it was found.** Writing the evaluation order section of the spec and running the example on both compilers.
+
+**Fix.** Each field is bound to a temporary in the order it is written, and then the struct is built from the temporaries. The test is in `tests/cases/regressions.ary`.
+
+### 23. A slice ending at `..=` the largest int came out empty
+
+**What broke.** `xs[1..=9223372036854775807]` turned the end into `end + 1`, which wrapped to the smallest int, so the slice was empty instead of keeping everything from index 1.
+
+**How it was found.** Checking the slice rule in the spec against the fix for bug 18, which only covered loops and range lists.
+
+**Fix.** The `+ 1` saturates at the largest int. The test is in `tests/cases/regressions.ary`.
 
 ### Related changes to the precedence rules
 

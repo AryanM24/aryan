@@ -42,7 +42,7 @@ Every bug below was found by the new runtime tests or the sanitizers, and each h
 - `to_csv` dropped a row that had a single empty field.
 - `Tatted(x)` read past the end of truncated UTF-8.
 
-Writing the formal spec (`docs/semantics.md`) found 7 compiler bugs, which are also fixed:
+Writing the formal spec (`docs/semantics.md`) found 9 compiler bugs, which are also fixed:
 - Returning a `chant` loop variable moved the element instead of copying it, so changing the result changed the original.
 - `range` and `fill` with huge counts wrapped the allocation size and overflowed the heap. They now exit with status 102 and `aryan: that's too big to fit in memory`.
 - `to_int`, `floor`, `ceil`, and `round` of a `nan` or an out-of-range float were undefined behaviour. They now panic, and `--safe` adds `-fsanitize=float-cast-overflow`.

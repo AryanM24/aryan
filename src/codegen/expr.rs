@@ -142,7 +142,10 @@ impl Compiler {
                     let fty = self.field_type(&Ty::Struct(name.clone()), fname, *fpos)?;
                     let code = self.expr_as(fexpr, &fty)?;
                     let code = self.retain_if_place(code, &fty, fexpr)?;
-                    inits.push(format!(".f_{fname} = {code}"));
+                    // fields are evaluated in the order they are written, on every C compiler
+                    let v = self.tmp();
+                    let fc = self.cty(&fty)?;
+                    inits.push((format!("{fc} {v} = {code};"), format!(".f_{fname} = {v}")));
                 }
                 let missing: Vec<String> =
                     info.fields.iter().filter(|(n, _)| !seen.contains(n)).map(|(n, _)| format!("`{n}`")).collect();
@@ -150,7 +153,9 @@ impl Compiler {
                     return Err(ge(format!("critter `{name}` is missing {}", missing.join(", ")), pos)
                         .hint("aryan has no null, so every field needs a value (use a `?T` field for \"maybe\")"));
                 }
-                (format!("((S_{name}){{{}}})", inits.join(", ")), Ty::Struct(name.clone()))
+                let decls: String = inits.iter().map(|(d, _)| format!(" {d}")).collect();
+                let sets: Vec<String> = inits.into_iter().map(|(_, s)| s).collect();
+                (format!("({{{decls} (S_{name}){{{}}}; }})", sets.join(", ")), Ty::Struct(name.clone()))
             }
             ExprKind::List(items) => self.list_lit(items, want, pos)?,
             ExprKind::MapLit(pairs) => self.map_lit(pairs, want, pos)?,
@@ -358,7 +363,8 @@ impl Compiler {
             let (hb, ec) = match b {
                 Some(b) => {
                     let c = self.expr_as(b, &Ty::Int)?;
-                    ("true", if *inclusive { format!("({c}) + 1") } else { c })
+                    // `..=` end + 1, saturating so `xs[a..=MAX]` can't wrap around
+                    ("true", if *inclusive { format!("({{ int64_t _e = {c}; _e == INT64_MAX ? _e : _e + 1; }})") } else { c })
                 }
                 None => ("false", "0".to_string()),
             };

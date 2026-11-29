@@ -40,3 +40,11 @@ shout(m ?? 0 > 2)
 # float -> int conversion of a finite value still works
 shout(to_int(-2.9))
 shout(round(2.5))
+
+# critter fields are evaluated in the order they are written
+critter Q { a: int, b: int }
+q := Q { b: p(5), a: p(6) }
+shout(q)
+
+# a slice ending at `..=` the largest int keeps everything
+shout([1, 2, 3][1..=9223372036854775807])
