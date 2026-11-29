@@ -728,6 +728,13 @@ impl Compiler {
                     }
                 }
             }
+            // a bare `say` on its own line prints an empty line
+            Stmt::Expr(Expr { kind: ExprKind::Var(n), pos })
+                if matches!(n.as_str(), "say" | "shout" | "print") && self.lookup(n).is_none() && !self.funcs.contains_key(n) =>
+            {
+                let call = Expr { kind: ExprKind::Call(n.clone(), vec![]), pos: *pos };
+                return self.stmt(&Stmt::Expr(call));
+            }
             Stmt::Expr(e) => {
                 let (code, t) = self.expr(e, None)?;
                 if let Ty::Res(_) = t {
