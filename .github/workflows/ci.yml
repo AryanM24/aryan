@@ -7,7 +7,7 @@ on:
 
 jobs:
   test:
-    name: ${{ matrix.os }}
+    name: test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -15,14 +15,12 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install stable Rust
-        uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@stable
 
       - name: Build
         run: cargo build --release
 
-      - name: Test
+      - name: Language, error-message and robustness tests
         run: cargo test --release
 
       - name: Type-check every example
@@ -30,6 +28,51 @@ jobs:
         run: |
           set -e
           for f in examples/*.ary; do
-            echo "checking $f"
             target/release/aryan check "$f"
           done
+
+  sanitizers:
+    name: sanitizers (ASan + UBSan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build
+        run: cargo build --release
+
+      - name: C runtime unit tests under ASan + UBSan
+        run: bash tests/runtime/run.sh
+
+      - name: Every test program compiled with --safe
+        env:
+          ARYAN_TEST_SAFE: "1"
+        run: cargo test --release --test run
+
+      - name: Longer robustness fuzzing
+        env:
+          ARYAN_FUZZ_ITERS: "8000"
+        run: cargo test --release --test robustness
+
+  fuzz:
+    name: differential fuzzing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Random programs vs. a Python oracle (normal build)
+        run: python3 tests/fuzz/fuzz.py --iters 300 --seed ${{ github.run_number }} --aryan target/release/aryan
+
+      - name: Random programs vs. a Python oracle (--safe build)
+        run: python3 tests/fuzz/fuzz.py --iters 100 --seed 7 --aryan target/release/aryan --safe
+
+      - name: Keep failing programs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-failures
+          path: tests/fuzz/failures/
