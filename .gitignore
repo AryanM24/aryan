@@ -1,0 +1,15 @@
+# Rust build output
+target/
+
+# Compiled output and built binaries
+*.o
+*.exe
+*.bin
+*.dSYM/
+a.out
+/out/
+
+# Editors and OS
+.DS_Store
+.idea/
+*.swp

@@ -1,0 +1,20 @@
+[package]
+name = "aryan"
+version = "1.0.0"
+edition = "2021"
+authors = ["Aryan"]
+license = "MIT"
+description = "Aryan: a tiny, terse, data-crunching programming language that compiles to fast native code"
+repository = "https://github.com/AryanM24/aryan"
+readme = "README.md"
+keywords = ["language", "compiler", "data", "programming-language"]
+categories = ["compilers", "development-tools"]
+
+[[bin]]
+name = "aryan"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
