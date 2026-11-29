@@ -523,8 +523,8 @@ days over 25: 3
 average: 26.4
 ```
 
-- `_` stands for "each item". `[1, 2, 3, 4].map(_ * 10)` multiplies every item by 10, and `.filter(_ % 2 == 0)` keeps the items where the test is true. Inside `filter` you write `==` for equals, because the single `=` only works in an `if` or a `while`.
-- `|>` hands the result of one step to the next, so a long chain reads from left to right. End it with `|> say`, because `say x |> f` would apply `f` to the result of `say`.
+- `_` stands for "each item". `[1, 2, 3, 4].map(_ * 10)` multiplies every item by 10, and `.filter(_ % 2 == 0)` keeps the items where the test is true. Inside `filter` you can write `=` or `==` for equals, because nothing can be assigned inside the brackets of a call.
+- `|>` hands the result of one step to the next, so a long chain reads from left to right. `say` takes the whole pipeline, so `say xs |> sum` prints the sum.
 - Math works on whole lists. `(1 to 100) ^ 2` squares every number, and `10 + (1 to 3)` adds 10 to each. A comparison like `temps > 25.0` gives a yep or nope for every item, and putting that in square brackets, `temps[temps > 25.0]`, keeps only the items that got a yep. That is called a mask.
 
 If you want to name your own small function in the middle of an expression, write it like `|x| x * 2`. When Aryan cannot work out what `x` is, it asks you to write the type, like `|x: int| x * 2`.
@@ -595,15 +595,15 @@ There is one more kind of problem that you cannot catch, because it is a bug in 
 
 **Try it:** write a spell that takes a list of numbers and gives back the first one doubled, or `-1` if the list is empty.
 
-## Small traps
+## Things to remember
 
 These are the things that tripped me up while writing the lessons, so I am putting them in one place.
 
-- Start what you `say` with a value. `say (1 + 2) * 3` fails because Aryan reads `say (1 + 2)` as a normal call and then tries to multiply its result. `say 3 * (1 + 2)` and `say ((1 + 2) * 3)` both work. The same is true when the first thing is `-` or `{`, so put such a value in a variable first.
-- A single `=` means equals only in a condition (`if`, `while`, `for ... in`). Anywhere else, like inside `filter(...)`, write `==`.
+- `say (1 + 2) * 3` prints 9, because a bracket after a space starts the thing to print. `say(1)` with no space is an ordinary call, so `say(1 + 2) * 3` would not work.
+- A single `=` means equals inside a condition and inside the brackets of a call, so `xs.filter(_ = 2)` works. On its own line, `x = 5` still assigns, and `ok = x = 4` is an error. Write `ok = x == 4`.
 - An empty `[]` or `{}` needs a type, as in `xs: [int] = []`.
 - A variable created inside a block is gone after the block. Create it first.
-- `_ * _` means two different arguments, so `map(_ * _)` is an error. Write `map(_ ^ 2)` to square.
+- When a function gets one value at a time, every `_` is that same value, so `xs.map(_ * _)` squares. When it gets two (as `reduce` does), each `_` is a different one, so `reduce(xs, 0, _ + _)` adds.
 
 ## Where to go next
 

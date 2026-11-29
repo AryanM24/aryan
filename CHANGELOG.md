@@ -22,18 +22,21 @@ This release is about usability. I wanted a person who has never programmed to b
 - `docs/learn.md`, "Learn Aryan in a day", an 11-lesson course for someone who has never programmed, and the 11 runnable programs behind it in `examples/learn/`. CI type-checks them on every push.
 - A section in `docs/design.md` on why the plain-English layer exists, why both keyword sets stay, why `=` means equals inside a condition, and why plain assignment creates variables with block scope. A section in `docs/internals.md` on how the lexer aliases, colon blocks, and the `in_cond` flag work.
 
+### Fixed before release
+- `say (1 + 2) * 3` prints 9: with a space after the name, a `(` starts the argument. `say(1)` with no space is still an ordinary call.
+- `say -x` works (a `-` glued to the value), and `say {"a": 1}` prints the map.
+- `say xs |> sum` pipes first and then prints, because each argument is a full expression, so a pipeline no longer has to end with `|> say`.
+- A single `=` means equals inside parentheses and call arguments as well as in conditions, so `xs.filter(_ = 2)` works.
+- `xs.map(_ * _)` squares: when the receiving function passes one value, every `_` is that value. When it passes two (`reduce(xs, 0, _ + _)`), each `_` is a separate value, as before.
+
 ### Changed
 - A variable that is created inside a block (an `if` or a loop) now disappears when the block ends, and the compiler explains that with a hint when you use it afterwards: create it before the block, then change it inside.
 - Habit hints only fire when another name follows (`let x = 5`, `var x = 5`, `def f`), so a variable can be called `var`. The hints for `let`, `var`, `const`, `def`, `func`, `class`, `struct`, `null`, and similar words now point to the plain-English forms (`x = 5`, `fn`). `if`, `for`, `while`, `return`, `true`, and `print` are no longer habits to correct, because they work.
 - The README now leads with the simple side of the language, and the guide, the standard library page, the jokes page, the safety page, the roadmap, and the contributing guide were updated to match.
 - The version is now 1.2.0.
 
-### Known rough edges
-- `say` without brackets cannot start with `(`, `-`, or `{`, so `say (1 + 2) * 3` fails (it is read as `say(1 + 2)` and then multiplied). A pipeline has to end with `|> say`, because `say x |> f` is read as `(say x) |> f`. Both are on the [roadmap](docs/roadmap.md).
-- `=` means equals only inside a condition, so a comparison anywhere else (for example inside `filter(...)` outside an `if`) needs `==`.
-
 ### Checks
-`cargo test --release` passes (22 output programs, 21 error programs, 23 type-checked examples, and the robustness fuzzer), the 575 runtime unit tests pass, every `tests/cases` program passes under `--safe`, 6,000 robustness mutants ran with no compiler panic, and a 300-program differential fuzzer run (seed 21) had 0 mismatches.
+`cargo test --release` passes (23 output programs, 21 error programs, 23 type-checked examples, and the robustness fuzzer), the 575 runtime unit tests pass, every `tests/cases` program passes under `--safe`, 6,000 robustness mutants ran with no compiler panic, and a 300-program differential fuzzer run (seed 21) had 0 mismatches.
 
 ## [1.1.0] - 2026-11-29
 

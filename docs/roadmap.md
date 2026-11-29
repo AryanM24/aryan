@@ -17,8 +17,7 @@ Aryan 1.2 is small on purpose. This page lists what it does not do, and then wha
 - **Integer overflow wraps** and does not trap.
 - **Deep recursion is only a crash handler.** A runaway spell prints a panic and exits with status 101, but there is no recursion limit you can catch, and an optimizer can turn infinite recursion into an infinite loop.
 - **A C compiler is needed at compile time.**
-- **`say` without brackets cannot start with `(`, `-`, or `{`.** `say (1 + 2) * 3` is read as `say(1 + 2)` and then multiplied, which fails, and a pipeline has to end with `|> say`. See [internals](internals.md#the-plain-english-layer) for why.
-- **`=` means equals inside a condition and assignment everywhere else.** This is deliberate (see [design](design.md#-means-equals-inside-a-condition)), but `ok = n = 1` is an error and the message could be better.
+- **`=` means equals inside a condition, parentheses, and call arguments, and assignment elsewhere.** This is deliberate (see [design](design.md#-means-equals-inside-a-condition)), but `ok = n = 1` is an error and the message could be better.
 - **Colon blocks have no indentation errors of their own.** A badly indented block turns into a different error further down.
 - **Two keyword styles.** Both always work, and nothing stops a file from mixing them.
 
@@ -26,7 +25,7 @@ Aryan 1.2 is small on purpose. This page lists what it does not do, and then wha
 
 ### 1. Rough edges of the beginner syntax
 
-These are small and I want to do them first, because the whole point of 1.2 is that a first-time programmer should not get stuck. Let `say` start with `(`, `-`, or `{` when that is unambiguous, and let `say x |> f` work as a pipeline. Write a better message when `=` appears where a comparison belongs outside a condition. Report an indentation error as an indentation error. And write a formatter that can rewrite a file into either keyword style, so that a project can pick one and stop mixing them.
+These are small and I want to do them first, because the whole point of 1.2 is that a first-time programmer should not get stuck. Write a better message when `=` appears where a comparison belongs on the right of an assignment, report an indentation error as an indentation error, and write a formatter that can rewrite a file into either keyword style, so that a project can pick one and stop mixing them.
 
 ### 2. Freeing memory with Perceus-style reference counting
 

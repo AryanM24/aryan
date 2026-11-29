@@ -241,7 +241,7 @@ I do not want "it passes my tests" to be the only evidence, so the project has s
 
 | Layer | What it checks | Size |
 |---|---|---|
-| `cargo test`: output tests | Compile and run a program, compare stdout exactly. | 22 programs in `tests/cases` |
+| `cargo test`: output tests | Compile and run a program, compare stdout exactly. | 23 programs in `tests/cases` |
 | `cargo test`: error tests | A bad program must fail with a specific message. | 21 programs in `tests/errors` |
 | `cargo test`: examples | Every program in `examples/` and `examples/learn/` must type-check. | 23 programs (12 examples and the 11 lessons) |
 | `cargo test`: robustness | Mutate every real program (delete, duplicate, swap, and insert tokens and bytes) and run `aryan check` on each mutant. The compiler may reject a mutant, but it may never panic. | 1,500 mutants per run by default, and I have run 6,000 with `ARYAN_FUZZ_ITERS=6000` with zero compiler panics, plus 32 adversarial programs that I wrote by hand, which all got clean errors |
@@ -285,7 +285,6 @@ These are the real limits of version 1.2, and a few of them are things I do not 
 
 - **Memory is never freed.** Strings and closure environments come from an arena, and list and map buffers are reference counted for copy-on-write but are never released when the count reaches zero. This is fine for scripts and data jobs that run and exit, and it is not fine for a long-running server. Precise reference counting is the largest item on the [roadmap](docs/roadmap.md).
 - **A variable made inside a block stays inside it.** If you create `x` inside an `if` or a loop, it is gone when the block ends, so make it before the block and change it inside. This is on purpose (see [docs/design.md](docs/design.md)), and the compiler explains it when you hit it, but it is the first thing most beginners trip over.
-- **`say` reads what follows it as its arguments, and only some things can start them.** A name, a number, a string, a list, `yep`, `nope`, `nothing`, or `not` is fine. `say (1 + 2) * 3` is read as `say(1 + 2)` and then fails, and `say -x` and `say {"a": 1}` do not work either. Write `say 3 * (1 + 2)`, `say 0 - x`, or put the value in a variable first. A pipeline has to end with `|> say`, because `say x |> f` is `(say x) |> f`.
 - **No generics, enums, `match`, tuples, or modules.** A program is one file, and you cannot write your own generic spell. Builtins are polymorphic, but your own code is not.
 - **Lambdas need type annotations outside builtin calls.** `xs.map(_ * 2)` works because the compiler knows the element type, but `f := |x| x + 1` fails and needs `|x: int| x + 1`. Spell parameters always need annotations.
 - **Strings index by character, so `s[i]` is O(n).** Strings are UTF-8 and length, indexing, and slicing count characters, which gives correct answers for `"héllo"` at the price of decoding from the start.

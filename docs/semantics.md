@@ -265,7 +265,10 @@ peek    = "peek" IDENT "=" cond block [ "otherwise" [ IDENT ] block ] ;
   It is not switched off inside the branches of a `?:` that is not parenthesised.
   Parenthesise a critter literal in a condition: `perhaps (P { x: 1 }).x == 1 { ... }`.
 - Inside a `cond` (including everything nested in parentheses, but not inside blocks), a
-  single `=` at comparison level means `==`: `if x = 5:` is `if x == 5:`.
+  single `=` at comparison level means `==`: `if x = 5:` is `if x == 5:`. The same holds
+  inside any parenthesised expression and any call argument list, wherever they appear,
+  because nothing can be assigned there: `xs.filter(_ = 2)` keeps the 2s. A second `=` on
+  the right of an assignment (`ok = x = 4`) is still an error.
 - `peek` uses `=` only (not `:=`). After `otherwise`, an identifier before the block names
   the error value.
 
@@ -316,10 +319,12 @@ primary = INT | FLOAT | STRING | "yep" | "nope" | "nothing"
         | "{" [ expr ":" expr { "," expr ":" expr } [ "," ] ] "}"   (* map; "{}" is an empty map *)
         | "|" [ param_l { "," param_l } ] "|" ternary_level_expr     (* lambda *)
         ;
-command_args = ternary { "," ternary } ;
+command_args = expr { "," expr } ;
               (* only for the names say shout whisper print ask, when the next token is on
                  the same line and starts a value: string, number, identifier, yep nope
-                 true false nothing, "[", or "not" *)
+                 true false nothing, "[", "{", "|", or "not"; also "(" when there is a space
+                 between the name and "(", and "-" when there is a space before it and none
+                 between it and the value *)
 param_l = IDENT [ ":" type ] ;
 args    = "(" [ expr { "," expr } [ "," ] ] ")" ;
 struct_lit = "{" { IDENT [ ":" expr ] [ "," ] } "}" ;    (* shorthand "P { x, y }" *)
@@ -386,8 +391,11 @@ works too.
 4. If at least one `_` was found, the argument becomes `|__p1, ..., __pn| arg`, with no
    type annotations.
 
-So every `_` is a separate parameter: `_ + _` has two parameters, and `_ * _` is not
-squaring. Examples:
+So normally every `_` is a separate parameter: `_ + _` has two parameters. There is one
+exception, decided by the type checker: when the spell is expected to take exactly one
+value (as in `map`, `filter` and `sort_by`), all the `_` in that argument are that one
+value, so `xs.map(_ * _)` squares each item. `reduce` passes two values, so in
+`reduce(xs, 0, _ + _)` each `_` is separate. Examples:
 
 ```
 xs.map(_ * 2)            xs.map(|a| a * 2)
@@ -484,10 +492,12 @@ the core forms above, and the type system and run time are unchanged.
   after `spell`. The parameter list may be omitted when empty.
 - **Commands without parentheses.** In an expression, when one of the names `say`, `shout`,
   `whisper`, `print`, `ask` is followed, on the same line, by a token that starts a value
-  (string, int, float, identifier, `yep`/`nope`/`true`/`false`, `nothing`, `[`, `not`),
-  the rest of the line is a comma-separated list of ternary-level expressions used as the
-  call arguments: `say "total", n + 1` is `say("total", n + 1)`. Note `-` or `(` after the
-  name do not start a command (`say (1)` is an ordinary call). A bare `say`, `shout` or
+  (string, int, float, identifier, `yep`/`nope`/`true`/`false`, `nothing`, `[`, `{`, `|`,
+  `not`), the rest of the line is a comma-separated list of full expressions (including
+  `|>`) used as the call arguments: `say "total", n + 1` is `say("total", n + 1)` and
+  `say xs |> sum` is `say(sum(xs))`. A `(` starts the arguments only when there is a space
+  after the name, so `say (1 + 2) * 3` prints 9 while `say(1)` is an ordinary call. A `-`
+  starts them only when it is glued to the value (`say -x`). A bare `say`, `shout` or
   `print` on its own line (and not a variable) is the call with no arguments, which prints
   an empty line.
 - **Habit words.** `let var const mut func def function struct class match switch raise

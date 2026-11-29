@@ -1,6 +1,6 @@
 # Standard Library Reference
 
-Every builtin can be called as `f(x, ...)` or method-style as `x.f(...)`. When there are no other arguments you can drop the parentheses, so `xs.sum` and `sum(xs)` are the same call. The printing functions (`say`, `print`, `shout`, `whisper`) and `ask` can also drop the parentheses around all of their arguments, as in `say "hi", name`. The argument has to start with a name, number, string, list, `yep`, `nope`, `nothing`, or `not`. If it starts with `(`, `-`, or `{`, use the bracket form, as in `say(-x)`. In the signatures below, `T` is the element type, `?T` is an optional, and `!T` is a result.
+Every builtin can be called as `f(x, ...)` or method-style as `x.f(...)`. When there are no other arguments you can drop the parentheses, so `xs.sum` and `sum(xs)` are the same call. The printing functions (`say`, `print`, `shout`, `whisper`) and `ask` can also drop the parentheses around all of their arguments, as in `say "hi", name`. Each argument is a full expression, so `say xs |> sum` and `say (1 + 2) * 3` work. A `(` after a space starts the arguments, while `say(1)` with no space is an ordinary call. In the signatures below, `T` is the element type, `?T` is an optional, and `!T` is a result.
 
 Every example in the tables was run against the compiler, and the language itself is described in the [guide](guide.md). If a function can fail, its type says so (`!T`) and you must handle it with `try`, `??`, or `peek`. Nothing in this library throws.
 
