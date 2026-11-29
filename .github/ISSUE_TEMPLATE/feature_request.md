@@ -7,11 +7,11 @@ labels: enhancement
 
 ## The problem
 
-What are you trying to do that is awkward or impossible today?
+What are you trying to do that is awkward or impossible in Aryan today?
 
 ## Proposed solution
 
-What would you like Aryan to do? A sketch of the syntax or builtin signature helps.
+What would you like Aryan to do? A sketch of the syntax or the builtin's signature helps a lot.
 
 ```aryan
 # how you imagine using it
@@ -19,8 +19,8 @@ What would you like Aryan to do? A sketch of the syntax or builtin signature hel
 
 ## Alternatives
 
-Other approaches you considered, including what you do today.
+Other approaches you considered, including what you do today to work around it.
 
 ## Fit
 
-Does this keep Aryan terse, fast, and fun? Anything that conflicts with the goals in the README?
+Does this keep Aryan terse, fast, and safe? Check the [roadmap](../../docs/roadmap.md) and the limitations in the README to see whether it is already planned or ruled out, and say if it conflicts with the goals there.

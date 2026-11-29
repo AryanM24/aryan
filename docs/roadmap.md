@@ -1,63 +1,80 @@
 # Roadmap
 
-Aryan 1.0 is deliberately small and honest. This page lists what it does not do yet and where it is heading. Nothing here is a promise with a date; it is a direction.
+Aryan 1.1 is small on purpose. This page lists what it does not do, and then what I plan to build, in the order I plan to build it. None of it has a date. The order matters more than the schedule, because each step makes the next one easier or safer.
 
-## Known limits of v1
+## Known limits of 1.1
 
-- **Memory is never freed.** Strings live in an arena until exit, and list and map buffers are not released when their reference count hits zero. Fine for scripts, data jobs, and benchmarks; not fine for a server that runs for weeks. See [internals](internals.md#memory-never-freed-in-v1).
-- **No generics.** Builtins are polymorphic, but you cannot write your own generic spells or critters yet.
-- **No enums or `match`.** Optionals, results, and critters cover a lot, but sum types are missing.
+- **Memory is never freed.** Strings and closure environments live in an arena until the process exits, and list and map buffers are not released when their reference count reaches zero. This is fine for scripts and data jobs, and it is wrong for a program that runs for days. See [internals](internals.md#memory-never-freed-in-version-1).
+- **No generics.** Builtins are polymorphic, but you cannot write your own generic spell or critter.
+- **No enums or `match`.** Optionals, results, and critters cover a lot, but a sum type with payloads is missing, and so is a real error type for `!T` (it only carries a message).
 - **No tuples.** Use critters or lists.
 - **No modules or imports.** A program is one file.
 - **Map keys are `int` or `str` only.**
-- **No REPL**, no language server, no formatter. Use `aryan -e` and `aryan check` for fast loops.
-- **No JSON parsing.** `to_json` exists; reading JSON does not.
-- **Single-threaded.** No concurrency primitives.
-- **Integer overflow wraps** instead of trapping.
-- **Needs a C compiler** (`clang` or `gcc`) at compile time.
+- **Lambdas that are stored in a variable need type annotations.** The checker infers forward and has no unification.
+- **No language server and no formatter.** There is a REPL, `aryan check`, and syntax files for VS Code and Vim.
+- **No JSON parsing.** `to_json` exists and reading JSON does not.
+- **Single-threaded.**
+- **Integer overflow wraps** and does not trap.
+- **Float to int casts are unchecked** for `nan` and out-of-range values (see [safety.md](safety.md)).
+- **No recursion depth limit.**
+- **A C compiler is needed at compile time.**
 
-## Planned, roughly in order
+## Planned, in order
 
-### 1. Freeing memory (Perceus-style precise reference counting)
+### 1. Fix the float to int cast
 
-The reference counts already exist for copy-on-write. The plan is to follow the approach of Koka's Perceus: insert precise drops where values die, and reuse the memory of a unique value in place (so `map` over an unshared list can write back into the same buffer). Goal: programs that run forever without growing, with no GC and no borrow checker.
+`to_int`, `floor`, `ceil`, and `round` should check for `nan` and out-of-range values and either saturate or panic, and I want `-fsanitize=float-cast-overflow` in the sanitizer set so that the next one is caught by a tool and not by me reading the source. This is small, and it closes the one hole I know about in the "no undefined behaviour" claim, so it goes first.
 
-### 2. Generics
+### 2. Freeing memory with Perceus-style reference counting
 
-User-defined generic spells and critters, so you can write your own `Stack[T]` or `map`-like helpers with the same ergonomics as the builtins.
+The reference counts already exist for copy-on-write, so the missing piece is the half that decrements them in the right places. The plan follows Koka's Perceus: insert a precise drop where a value dies, free a buffer when its count reaches zero, and reuse the memory of a unique value in place so that `map` over an unshared list can write back into the same buffer. The goal is that a program can run forever without growing, with no garbage collector and no borrow checker.
 
-### 3. Enums and `match`
+This is the item that needs the most care, because "nothing is ever freed" is also my strongest safety argument today (no use-after-free is possible). Once things are freed, that claim has to be earned again with the sanitizer suite, the differential fuzzer, and probably a typed intermediate form instead of the current single pass. It also removes the need to hide leak reports in `--safe`.
 
-Sum types with payloads and exhaustive pattern matching, in the same terse style as the rest of the language.
+### 3. Generics
 
-### 4. Tuples
+User-defined generic spells and critters, so that you can write your own `Stack[T]` or a `map`-like helper with the same ergonomics as the builtins. This also lets me remove most of the `esz` and `void *` plumbing in the runtime, by generating one typed C struct per list type.
 
-Lightweight anonymous groups of values, plus destructuring in bindings and `chant` loops.
+### 4. Enums and `match`
 
-### 5. Modules and imports
+Sum types with payloads and exhaustive pattern matching, in the same terse style as the rest of the language. They would also give `!T` a real error type, so a caller can branch on the kind of failure and not on a message string.
 
-Multi-file programs and a way to share spells and critters.
+### 5. Tuples
 
-### 6. REPL
+Lightweight anonymous groups of values, with destructuring in bindings and in `chant` loops.
 
-An interactive prompt for exploring data, built on the same compiler.
+### 6. Modules and imports
 
-### 7. Language server (LSP)
+Multi-file programs, and a way to share spells and critters.
 
-Diagnostics, hover types, and go-to-definition, so editors get more than syntax highlighting.
+### 7. Coverage-guided fuzzing with libFuzzer
 
-### 8. JSON parsing
+The robustness test mutates programs blindly, and the differential fuzzer generates programs from a grammar. Neither one knows which parts of the compiler it has reached. A libFuzzer target for the lexer and parser (and later for the type checker) would use coverage to steer inputs toward new code, which is how the nastiest inputs usually get found.
 
-`parse_json` into a typed value, to complement `to_json`.
+### 8. Testing the C backend like a C compiler
 
-### 9. Parallel map
+Csmith and YARPGen generate random C programs to find compiler bugs. Aryan's generated C is a much smaller language than that, but the same idea applies to the code generator: generate random well-typed Aryan programs, compile them with `clang` and `gcc` at different optimization levels and with the sanitizers on, and flag any disagreement. The differential fuzzer in `tests/fuzz/` is the start of this, and the goal is to run it at a scale where it finds bugs that I would not think to write tests for.
 
-A `pmap` that spreads work across cores, made safe by value semantics: nothing is shared, so nothing races.
+### 9. Language server (LSP)
 
-### 10. More stats and dataframes
+Diagnostics, hover types, and go-to-definition, so that editors give you more than syntax highlighting. The compiler already produces errors with line and column, so the diagnostics part is mostly plumbing.
 
-Correlation, regression, rolling windows, joins, a column-oriented table type, and richer `group_by` aggregations, building on the CSV and `table` batteries that exist today.
+### 10. A WebAssembly playground
+
+Run the compiler in the browser and show the output next to the generated C. The clang route does not work in a browser, so this needs either a WASM build of a C compiler or a second backend. I like the idea mostly because it would let someone try Aryan without installing anything.
+
+### 11. JSON parsing
+
+A `parse_json` that returns a typed value, to go with `to_json`. It depends on enums, because JSON is a sum type.
+
+### 12. Parallel map
+
+A `pmap` that spreads work across cores. Value semantics make this safe in principle, because nothing is shared and so nothing can race, but it needs an allocator and a reference count that are safe across threads first.
+
+### 13. More statistics and dataframes
+
+Correlation, regression, rolling windows, joins, a column-oriented table type, and richer `group_by` aggregations, built on the CSV and `table` support that exists today.
 
 ## How to influence this
 
-Open an issue using the feature request template, or send a pull request. Small, well-tested pieces are the easiest to land; see [CONTRIBUTING.md](../CONTRIBUTING.md).
+Open an issue with the feature request template, or send a pull request. A small, well-tested piece is the easiest thing for me to merge, and the guidance is in [CONTRIBUTING.md](../CONTRIBUTING.md).

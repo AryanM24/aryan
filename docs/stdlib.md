@@ -1,6 +1,8 @@
 # Standard Library Reference
 
-Every builtin can be called as `f(x, ...)` or method-style as `x.f(...)`. Zero-argument methods may drop the parentheses (`xs.sum`). In signatures, `T` is the element type, `?T` is an optional, and `!T` is a result.
+Every builtin can be called as `f(x, ...)` or method-style as `x.f(...)`. When there are no other arguments you can drop the parentheses, so `xs.sum` and `sum(xs)` are the same call. In the signatures below, `T` is the element type, `?T` is an optional, and `!T` is a result.
+
+Every example in the tables was run against the compiler, and the language itself is described in the [guide](guide.md). If a function can fail, its type says so (`!T`) and you must handle it with `try`, `??`, or `peek`. Nothing in this library throws.
 
 - [Output and conversion](#output-and-conversion)
 - [Math](#math)
@@ -21,8 +23,8 @@ Every builtin can be called as `f(x, ...)` or method-style as `x.f(...)`. Zero-a
 | `whisper(x)` | Print `x` with no newline. | `whisper("a")` |
 | `str(x) -> str` | Convert any value to its display string. | `str(3.0)` is `"3.0"` |
 | `to_json(x) -> str` | Serialize a value as JSON text. | `to_json({"a": 1})` returns the JSON text of the map |
-| `parse_int(s) -> !int` | Parse an integer, failing on bad input. | `parse_int("42") ?? 0` is `42` |
-| `parse_float(s) -> !float` | Parse a float, failing on bad input. | `parse_float("2.5") ?? 0.0` is `2.5` |
+| `parse_int(s) -> !int` | Parse an integer. Surrounding whitespace is trimmed and `_` separators are allowed. It fails on anything that is not a whole number that fits in 64 bits, including an empty string, a lone `_`, and a value that would overflow. | `parse_int("42") ?? 0` is `42` |
+| `parse_float(s) -> !float` | Parse a float. Only digits, signs, a point, and `e` or `E` are accepted, up to 300 characters, so it fails on the words `nan` and `inf`, hex floats, and embedded NUL bytes. A value that overflows, like `1e999`, is a failure too. | `parse_float("2.5") ?? 0.0` is `2.5` |
 | `to_float(i: int) -> float` | Convert an int to a float. | `to_float(3)` is `3.0` |
 | `to_int(f: float) -> int` | Convert a float to an int, truncating. | `to_int(3.9)` is `3` |
 | `is_number(s) -> bool` | Is the string a number? | `is_number("3.5")` is `yep` |
@@ -56,12 +58,12 @@ The "listable" functions map over a list when given one, so `sqrt([1.0, 4.0])` i
 | `lcm(a, b) -> int` | Least common multiple. | `lcm(4, 6)` is `12` |
 | `pi() -> float` | The constant pi. | `pi()` is `3.141592653589793` |
 | `random() -> float` | Random float in `[0, 1)`. | `random()` |
-| `random_int(lo, hi) -> int` | Random int, both ends inclusive. | `random_int(1, 6)` |
+| `random_int(lo, hi) -> int` | Random int, both ends inclusive. Any pair of bounds works, including the full 64-bit range. | `random_int(1, 6)` |
 | `seed(n)` | Seed the random generator for repeatable runs. | `seed(42)` |
 
 ## Text
 
-Strings are UTF-8 and immutable. Lengths, indexes, and slices count characters.
+Strings are UTF-8 and immutable. Lengths, indexes, and slices count characters, which means that `s[i]` and `len(s)` take O(n) time because the string has to be decoded from the start.
 
 | Signature | Description | Example |
 |---|---|---|
@@ -84,12 +86,12 @@ Strings are UTF-8 and immutable. Lengths, indexes, and slices count characters.
 | `pad_left(s, n, fill=" ") -> str` | Left-pad to width `n`. | `"7".pad_left(3, "0")` is `"007"` |
 | `pad_right(s, n, fill=" ") -> str` | Right-pad to width `n`. | `"7".pad_right(3, ".")` is `"7.."` |
 | `ord(s) -> int` | Code point of the first character. | `ord("A")` is `65` |
-| `chr(i) -> str` | Character for a code point. | `chr(97)` is `"a"` |
+| `chr(i) -> str` | Character for a code point. A value that is not a valid code point (a surrogate, or out of range) gives the replacement character, so the result is always valid UTF-8. | `chr(97)` is `"a"` |
 | `fixed(x: float, digits) -> str` | Format with a fixed number of decimals. | `fixed(3.14159, 2)` is `"3.14"` |
 
 ## Lists
 
-`T` is the element type. Mutating functions (`push`, `pop`, `clear`) need a `brew` list. Anything else returns a new list and leaves the original alone.
+`T` is the element type. The mutating functions (`push`, `pop`, `clear`) need a `brew` list. Everything else returns a new list and leaves the original alone, and because lists are copy-on-write that costs nothing until one of the two copies is changed. Indexing with `xs[i]` is bounds-checked and panics when `i` is out of range, so use `get(xs, i)` when you want a `?T`.
 
 ### Access and mutation
 
@@ -127,7 +129,7 @@ Strings are UTF-8 and immutable. Lengths, indexes, and slices count characters.
 
 | Signature | Description | Example |
 |---|---|---|
-| `sort(xs) -> [T]` | Ascending. | `[3, 1, 2].sort` is `[1, 2, 3]` |
+| `sort(xs) -> [T]` | Ascending. A merge sort, with typed fast paths for `[int]` and `[float]`. | `[3, 1, 2].sort` is `[1, 2, 3]` |
 | `sort_desc(xs) -> [T]` | Descending. | `[3, 1, 2].sort_desc` is `[3, 2, 1]` |
 | `sort_by(xs, key) -> [T]` | Ascending by a key function. | `people.sort_by(_.age)` |
 | `sort_by_desc(xs, key) -> [T]` | Descending by a key function. | `people.sort_by_desc(_.age)` |
@@ -160,7 +162,7 @@ These work on `[int]` and `[float]`.
 | `median(xs) -> float` | Middle value. | `[1, 3, 2].median` is `2.0` |
 | `stddev(xs) -> float` | Population standard deviation. | `[2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0].stddev` is `2.0` |
 | `variance(xs) -> float` | Population variance. | `[1.0, 3.0].variance` is `1.0` |
-| `percentile(xs, p) -> float` | The `p`th percentile. | `xs.percentile(90.0)` |
+| `percentile(xs, p) -> float` | The `p`th percentile, with `p` from 0 to 100. A `p` outside that range, or `nan`, panics. | `[1.0, 2.0, 3.0, 4.0, 5.0].percentile(90.0)` is `4.6` |
 | `min(xs) -> ?T` | Smallest element. | `[3, 1, 2].min` is `1` |
 | `max(xs) -> ?T` | Largest element. | `[3, 1, 2].max` is `3` |
 | `argmin(xs) -> ?int` | Index of the smallest element. | `[3, 1, 2].argmin` is `1` |
@@ -188,7 +190,7 @@ Keys must be `int` or `str`. Iteration is in insertion order.
 
 ## Data and IO
 
-File operations return results, so pair them with `try` or `??`.
+File operations return results, so pair them with `try` or `??`. Remember that file contents, command-line arguments, environment variables, and stdin all come from outside the program. Aryan checks their types, not what they contain, so validate them before you trust them (see [safety.md](safety.md)).
 
 | Signature | Description | Example |
 |---|---|---|
@@ -198,8 +200,8 @@ File operations return results, so pair them with `try` or `??`.
 | `read_lines(path) -> ![str]` | Read a file as lines. | `ls := try read_lines("a.txt")` |
 | `read_csv(path) -> ![[str]]` | Read a CSV file into rows of strings. | `rows := try read_csv("d.csv")` |
 | `parse_csv(s) -> [[str]]` | Parse CSV text. | `parse_csv("a,b\n1,2")` |
-| `to_csv(rows) -> str` | Render rows as CSV text. | `to_csv([["a", "b"], ["1", "2"]])` |
-| `table(rows)` | Print a box-drawn table. Rows can be `[[str]]` (first row is the header), a list of critters (columns come from the fields), or `[[T]]`. | `table(rows)` |
+| `to_csv(rows) -> str` | Render rows as CSV text, quoting fields when needed. A row with one empty field survives a round trip through `parse_csv`. | `to_csv([["a", "b"], ["1", "2"]])` |
+| `table(rows)` | Print a box-drawn table, with numbers right-aligned. Rows can be `[[str]]` (the first row is the header), a list of critters (the columns come from the fields), or `[[T]]`. | `table(rows)` |
 | `bars(labels, values)` | Print a text bar chart. | `bars(["a", "b"], [3, 5])` |
 | `exists(path) -> bool` | Does the path exist? | `exists("a.txt")` |
 | `input() -> ?str` | Read a line from stdin, `nothing` at end of input. | `input() ?? ""` |
@@ -212,15 +214,15 @@ File operations return results, so pair them with `try` or `??`.
 
 ## Joke builtins
 
-All real, all working. The stories behind them are in [jokes.md](jokes.md).
+All of these are real and tested. The stories behind them are in [jokes.md](jokes.md).
 
 | Signature | Description | Example |
 |---|---|---|
-| `Tatted()` | Prints `bzzzzzzzt 🖋️`, a random ASCII-art tattoo flash, and `(it's permanent now. no takebacks.)`. | `Tatted()` |
+| `Tatted()` | Prints `bzzzzzzzt 🖋️` to stderr, then a random piece of ASCII-art tattoo flash and `(it's permanent now. no takebacks.)` to stdout. | `Tatted()` |
 | `Tatted(x) -> str` | `str(x)` in blackletter unicode. | `Tatted("aryan")` is `𝔞𝔯𝔶𝔞𝔫` |
 | `fr(x) -> T` | Debug-print `🔍 fr fr (line N): <value>` to stderr, return `x` unchanged. | `y := fr(2 + 2)` |
-| `no_cap(cond)` / `no_cap(cond, msg)` | Assertion. On failure prints `🧢 cap detected (line N): msg` and exits 1. | `no_cap(1 + 1 == 2, "math broke")` |
-| `skill_issue(msg)` | Crash on purpose: `💀 skill issue (line N): msg`, exit 1. | `skill_issue("nope")` |
+| `no_cap(cond)` / `no_cap(cond, msg)` | Assertion. On failure prints `🧢 cap detected (line N): msg` and exits with status 1. | `no_cap(1 + 1 == 2, "math broke")` |
+| `skill_issue(msg)` | Crash on purpose: `💀 skill issue (line N): msg`, exit status 1. | `skill_issue("nope")` |
 | `bruh(msg)` | Warning to stderr: `😑 bruh (line N): msg`. | `bruh("that looks off")` |
 | `mid(xs)` | Median. Same as `median`. | `[1, 3, 2].mid` |
 | `sigma(xs)` | Sum. Same as `sum`. | `[1, 2, 3].sigma` |
@@ -229,11 +231,11 @@ All real, all working. The stories behind them are in [jokes.md](jokes.md).
 | `highkey(s) -> str` | Uppercase. Same as `upper`. | `"hi".highkey` |
 | `lowkey(s) -> str` | Lowercase. Same as `lower`. | `"HI".lowkey` |
 | `based(s) -> str` | Base64-encode. | `based("hi")` is `"aGk="` |
-| `unbased(s) -> !str` | Base64-decode. | `unbased("aGk=") ?? ""` |
-| `sus(xs) -> [T]` | The outliers: values more than 2 standard deviations from the mean. | `sus([1, 2, 1, 2, 1, 2, 100])` |
+| `unbased(s) -> !str` | Base64-decode. It fails on malformed input, including a leftover single character. | `unbased("aGk=") ?? ""` |
+| `sus(xs) -> [T]` | The outliers: values more than 2 standard deviations from the mean. | `sus([1, 2, 1, 2, 1, 2, 100])` is `[100]` |
 | `cook(xs) -> [T]` | A shuffled copy. | `[1, 2, 3].cook` |
 | `vibe_check() -> bool` | Random `yep` or `nope`. | `vibe_check()` |
-| `mog(a, b) -> T` | Returns whichever value mogs the other (numbers by size, anything else by aura) and announces it on stderr. | `mog(3, 7)` is `7` |
+| `mog(a, b) -> T` | Returns whichever value mogs the other and prints `🗿 X mogs Y` to stderr. Numbers are compared by size, anything else by `aura`. | `mog(3, 7)` is `7` |
 | `yap(n) -> str` | `n` words of filler. | `yap(5)` |
 | `aura(x) -> int` | Deterministic aura score from -9999 to 9999. | `aura("aryan")` |
 | `bet() -> bool` | Prints `bet.` and returns `yep`. | `bet()` |
