@@ -1,0 +1,116 @@
+{
+  "spell": {
+    "prefix": "spell",
+    "body": ["spell ${1:name}(${2:x: int}) -> ${3:int} {", "\t$0", "}"],
+    "description": "Function definition"
+  },
+  "spell one-liner": {
+    "prefix": "spell1",
+    "body": ["spell ${1:name}(${2:x: int}) => ${3:x * x}"],
+    "description": "One-line function"
+  },
+  "perhaps": {
+    "prefix": "perhaps",
+    "body": ["perhaps ${1:cond} {", "\t$2", "} otherwise {", "\t$0", "}"],
+    "description": "if / else"
+  },
+  "perhaps otherwise perhaps": {
+    "prefix": "perhapsel",
+    "body": ["perhaps ${1:cond} {", "\t$2", "} otherwise perhaps ${3:cond} {", "\t$4", "} otherwise {", "\t$0", "}"],
+    "description": "if / else if / else"
+  },
+  "spin": {
+    "prefix": "spin",
+    "body": ["spin ${1:cond} {", "\t$0", "}"],
+    "description": "while loop"
+  },
+  "chant range": {
+    "prefix": "chant",
+    "body": ["chant ${1:i} in ${2:0}..${3:10} {", "\t$0", "}"],
+    "description": "for loop over a range"
+  },
+  "chant list": {
+    "prefix": "chantl",
+    "body": ["chant ${1:x} in ${2:xs} {", "\t$0", "}"],
+    "description": "for loop over a list"
+  },
+  "chant index": {
+    "prefix": "chanti",
+    "body": ["chant ${1:i}, ${2:x} in ${3:xs} {", "\t$0", "}"],
+    "description": "for loop with index and value"
+  },
+  "chant map": {
+    "prefix": "chantm",
+    "body": ["chant ${1:k}, ${2:v} in ${3:m} {", "\t$0", "}"],
+    "description": "for loop over a map"
+  },
+  "peek": {
+    "prefix": "peek",
+    "body": ["peek ${1:v} = ${2:expr} {", "\t$3", "} otherwise ${4:err} {", "\t$0", "}"],
+    "description": "Branch on an optional or result"
+  },
+  "critter": {
+    "prefix": "critter",
+    "body": ["critter ${1:Name} { ${2:x}: ${3:int}, ${4:y}: ${5:int} }"],
+    "description": "Struct definition"
+  },
+  "main": {
+    "prefix": "main",
+    "body": ["spell main() {", "\t$0", "}"],
+    "description": "Entry point"
+  },
+  "main result": {
+    "prefix": "mainr",
+    "body": ["spell main() -> ! {", "\t$0", "}"],
+    "description": "Entry point that can oops"
+  },
+  "lambda": {
+    "prefix": "lambda",
+    "body": ["|${1:x}| ${2:x * 2}"],
+    "description": "Lambda expression"
+  },
+  "pipeline": {
+    "prefix": "pipe",
+    "body": ["${1:xs} |> filter(${2:_ > 0}) |> map(${3:_ * 2}) |> ${4:sum}"],
+    "description": "Pipeline"
+  },
+  "summon": {
+    "prefix": "summon",
+    "body": ["summon ${1:name}: ${2:int} = ${3:0}"],
+    "description": "Typed immutable binding"
+  },
+  "brew": {
+    "prefix": "brew",
+    "body": ["brew ${1:n} = ${2:0}"],
+    "description": "Mutable binding"
+  },
+  "shout": {
+    "prefix": "shout",
+    "body": ["shout(\"${1:text} {${2:x}}\")"],
+    "description": "Print with newline"
+  },
+  "read_csv pipeline": {
+    "prefix": "read_csv",
+    "body": [
+      "rows := try read_csv(\"${1:data.csv}\")",
+      "header := rows[0]",
+      "data := rows[1..]",
+      "data",
+      "\t|> map(_[${2:1}])",
+      "\t|> map(parse_float(_) ?? 0.0)",
+      "\t|> ${3:mean}",
+      "\t|> shout"
+    ],
+    "description": "Load a CSV file and aggregate a column"
+  },
+  "oops": {
+    "prefix": "oops",
+    "body": ["oops \"${1:message} {${2:x}}\""],
+    "description": "Fail with a message"
+  },
+  "try": {
+    "prefix": "try",
+    "body": ["${1:v} := try ${2:expr}"],
+    "description": "Unwrap or pass failure up"
+  }
+}

@@ -1,0 +1,405 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Aryan",
+  "scopeName": "source.aryan",
+  "fileTypes": [
+    "ary"
+  ],
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#function-def"
+    },
+    {
+      "include": "#critter-def"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#lambda-params"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#constants"
+    },
+    {
+      "include": "#types"
+    },
+    {
+      "include": "#builtins"
+    },
+    {
+      "include": "#function-call"
+    },
+    {
+      "include": "#placeholder"
+    },
+    {
+      "include": "#operators"
+    },
+    {
+      "include": "#variables"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "name": "comment.line.number-sign.aryan",
+      "match": "#.*$"
+    },
+    "strings": {
+      "name": "string.quoted.double.aryan",
+      "begin": "\"",
+      "end": "\"",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.begin.aryan"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.string.end.aryan"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#escapes"
+        },
+        {
+          "include": "#interpolation"
+        }
+      ]
+    },
+    "escapes": {
+      "name": "constant.character.escape.aryan",
+      "match": "\\\\(?:[nrt0\\\\\"'{}]|x[0-9A-Fa-f]{2}|u\\{[0-9A-Fa-f]+\\}|u[0-9A-Fa-f]{4})"
+    },
+    "interpolation": {
+      "name": "meta.embedded.line.aryan",
+      "begin": "\\{",
+      "end": "\\}",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.begin.aryan"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.embedded.end.aryan"
+        }
+      },
+      "contentName": "source.aryan.embedded.expression",
+      "patterns": [
+        {
+          "include": "#interp-nested"
+        },
+        {
+          "include": "#strings"
+        },
+        {
+          "include": "#numbers"
+        },
+        {
+          "include": "#lambda-params"
+        },
+        {
+          "include": "#keywords"
+        },
+        {
+          "include": "#constants"
+        },
+        {
+          "include": "#types"
+        },
+        {
+          "include": "#builtins"
+        },
+        {
+          "include": "#function-call"
+        },
+        {
+          "include": "#placeholder"
+        },
+        {
+          "include": "#operators"
+        },
+        {
+          "include": "#variables"
+        }
+      ]
+    },
+    "interp-nested": {
+      "begin": "\\{",
+      "end": "\\}",
+      "patterns": [
+        {
+          "include": "#interp-nested"
+        },
+        {
+          "include": "#strings"
+        },
+        {
+          "include": "#numbers"
+        },
+        {
+          "include": "#lambda-params"
+        },
+        {
+          "include": "#keywords"
+        },
+        {
+          "include": "#constants"
+        },
+        {
+          "include": "#types"
+        },
+        {
+          "include": "#builtins"
+        },
+        {
+          "include": "#function-call"
+        },
+        {
+          "include": "#placeholder"
+        },
+        {
+          "include": "#operators"
+        },
+        {
+          "include": "#variables"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.hex.aryan",
+          "match": "\\b0[xX][0-9A-Fa-f_]+\\b"
+        },
+        {
+          "name": "constant.numeric.binary.aryan",
+          "match": "\\b0[bB][01_]+\\b"
+        },
+        {
+          "name": "constant.numeric.float.aryan",
+          "match": "\\b\\d[\\d_]*\\.\\d[\\d_]*(?:[eE][+-]?\\d+)?\\b|\\b\\d[\\d_]*[eE][+-]?\\d+\\b"
+        },
+        {
+          "name": "constant.numeric.integer.aryan",
+          "match": "\\b\\d[\\d_]*\\b"
+        }
+      ]
+    },
+    "function-def": {
+      "match": "\\b(spell)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+      "captures": {
+        "1": {
+          "name": "keyword.declaration.function.aryan"
+        },
+        "2": {
+          "name": "entity.name.function.aryan"
+        }
+      }
+    },
+    "critter-def": {
+      "match": "\\b(critter)\\s+([A-Z][A-Za-z0-9_]*)",
+      "captures": {
+        "1": {
+          "name": "keyword.declaration.struct.aryan"
+        },
+        "2": {
+          "name": "entity.name.type.struct.aryan"
+        }
+      }
+    },
+    "lambda-params": {
+      "begin": "(?<![|\\w)\\]\"])\\|(?=[^|>]*\\|)",
+      "end": "\\|",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.parameters.begin.aryan"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.parameters.end.aryan"
+        }
+      },
+      "name": "meta.lambda.parameters.aryan",
+      "patterns": [
+        {
+          "match": "\\b(?:int|float|bool|str)\\b",
+          "name": "storage.type.primitive.aryan"
+        },
+        {
+          "match": "\\b[A-Z][A-Za-z0-9_]*\\b",
+          "name": "entity.name.type.aryan"
+        },
+        {
+          "match": "[A-Za-z_][A-Za-z0-9_]*",
+          "name": "variable.parameter.aryan"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.declaration.aryan",
+          "match": "\\b(?:spell|summon|brew|critter)\\b"
+        },
+        {
+          "name": "keyword.control.conditional.aryan",
+          "match": "\\b(?:perhaps|otherwise|peek)\\b"
+        },
+        {
+          "name": "keyword.control.loop.aryan",
+          "match": "\\b(?:spin|chant|bail|skip)\\b"
+        },
+        {
+          "name": "keyword.control.flow.aryan",
+          "match": "\\b(?:yeet|oops|try)\\b"
+        },
+        {
+          "name": "keyword.operator.word.aryan",
+          "match": "\\b(?:and|or|not|in)\\b"
+        }
+      ]
+    },
+    "constants": {
+      "patterns": [
+        {
+          "name": "constant.language.boolean.true.aryan",
+          "match": "\\byep\\b"
+        },
+        {
+          "name": "constant.language.boolean.false.aryan",
+          "match": "\\bnope\\b"
+        },
+        {
+          "name": "constant.language.nothing.aryan",
+          "match": "\\bnothing\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "storage.type.primitive.aryan",
+          "match": "\\b(?:int|float|bool|str)\\b"
+        },
+        {
+          "name": "entity.name.type.aryan",
+          "match": "\\b[A-Z][A-Za-z0-9_]*\\b(?!\\s*\\()"
+        }
+      ]
+    },
+    "builtins": {
+      "patterns": [
+        {
+          "name": "support.function.joke.aryan",
+          "match": "\\b(?:Tatted|fr|no_cap|skill_issue|bruh|mid|sigma|goat|flop|highkey|lowkey|based|unbased|sus|cook|vibe_check|delulu|rizz|npc|yap|aura|bet|ratio|touch_grass|its_giving)\\b(?=\\s*\\()"
+        },
+        {
+          "name": "support.function.builtin.aryan",
+          "match": "\\b(?:sort_by_desc|parse_float|starts_with|append_file|skill_issue|touch_grass|its_giving|random_int|percentile|write_file|read_lines|vibe_check|parse_int|is_number|ends_with|pad_right|sort_desc|nest_list|normalize|read_file|parse_csv|to_float|contains|pad_left|zip_with|index_of|linspace|group_by|variance|read_csv|whisper|to_json|type_of|replace|reverse|sort_by|flatten|product|highkey|unbased|to_int|random|repeat|filter|select|reject|reduce|unique|median|stddev|argmin|argmax|cumsum|values|remove|to_csv|exists|Tatted|no_cap|lowkey|delulu|shout|floor|round|log10|clamp|upper|lower|split|words|lines|chars|fixed|clear|first|count|chunk|range|tally|table|input|clock|sleep|sigma|based|ratio|sqrt|ceil|even|seed|trim|join|find|push|last|fold|scan|each|sort|take|drop|fill|nest|mean|diff|keys|bars|args|exit|bruh|goat|flop|cook|rizz|aura|str|abs|log|exp|sin|cos|tan|odd|pow|min|max|gcd|lcm|len|ord|chr|pop|get|map|any|all|sum|dot|has|env|now|mid|sus|npc|yap|bet|pi|fr)\\b(?=\\s*\\()"
+        },
+        {
+          "name": "support.function.builtin.aryan",
+          "match": "(?<=\\.|\\|>\\s)\\s*(?:sort_by_desc|parse_float|starts_with|append_file|skill_issue|touch_grass|its_giving|random_int|percentile|write_file|read_lines|vibe_check|parse_int|is_number|ends_with|pad_right|sort_desc|nest_list|normalize|read_file|parse_csv|to_float|contains|pad_left|zip_with|index_of|linspace|group_by|variance|read_csv|whisper|to_json|type_of|replace|reverse|sort_by|flatten|product|highkey|unbased|to_int|random|repeat|filter|select|reject|reduce|unique|median|stddev|argmin|argmax|cumsum|values|remove|to_csv|exists|Tatted|no_cap|lowkey|delulu|shout|floor|round|log10|clamp|upper|lower|split|words|lines|chars|fixed|clear|first|count|chunk|range|tally|table|input|clock|sleep|sigma|based|ratio|sqrt|ceil|even|seed|trim|join|find|push|last|fold|scan|each|sort|take|drop|fill|nest|mean|diff|keys|bars|args|exit|bruh|goat|flop|cook|rizz|aura|str|abs|log|exp|sin|cos|tan|odd|pow|min|max|gcd|lcm|len|ord|chr|pop|get|map|any|all|sum|dot|has|env|now|mid|sus|npc|yap|bet|pi|fr)\\b"
+        }
+      ]
+    },
+    "function-call": {
+      "match": "\\b([A-Za-z_][A-Za-z0-9_]*)(?=\\s*\\()",
+      "name": "meta.function-call.aryan",
+      "captures": {
+        "1": {
+          "name": "entity.name.function.call.aryan"
+        }
+      }
+    },
+    "placeholder": {
+      "name": "variable.language.placeholder.aryan",
+      "match": "(?<![A-Za-z0-9_])_(?![A-Za-z0-9_])"
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.pipeline.aryan",
+          "match": "\\|>"
+        },
+        {
+          "name": "keyword.operator.coalesce.aryan",
+          "match": "\\?\\?"
+        },
+        {
+          "name": "keyword.operator.concat.aryan",
+          "match": "\\+\\+"
+        },
+        {
+          "name": "keyword.operator.assignment.walrus.aryan",
+          "match": ":="
+        },
+        {
+          "name": "keyword.operator.range.aryan",
+          "match": "\\.\\.="
+        },
+        {
+          "name": "keyword.operator.range.aryan",
+          "match": "\\.\\."
+        },
+        {
+          "name": "storage.type.function.arrow.aryan",
+          "match": "=>|->"
+        },
+        {
+          "name": "keyword.operator.comparison.aryan",
+          "match": "==|!=|<=|>="
+        },
+        {
+          "name": "keyword.operator.assignment.compound.aryan",
+          "match": "[-+*/%^]="
+        },
+        {
+          "name": "keyword.operator.assignment.aryan",
+          "match": "="
+        },
+        {
+          "name": "keyword.operator.arithmetic.aryan",
+          "match": "[-+*/%^]"
+        },
+        {
+          "name": "keyword.operator.comparison.aryan",
+          "match": "[<>]"
+        },
+        {
+          "name": "keyword.operator.ternary.aryan",
+          "match": "[?]|:(?!:)"
+        },
+        {
+          "name": "keyword.operator.type.aryan",
+          "match": "!(?!=)"
+        },
+        {
+          "name": "punctuation.accessor.aryan",
+          "match": "\\."
+        },
+        {
+          "name": "punctuation.separator.comma.aryan",
+          "match": ","
+        }
+      ]
+    },
+    "variables": {
+      "name": "variable.other.aryan",
+      "match": "\\b[a-z_][A-Za-z0-9_]*\\b"
+    }
+  }
+}

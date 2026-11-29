@@ -1,0 +1,53 @@
+{
+  "name": "aryan-lang",
+  "displayName": "Aryan",
+  "description": "Syntax highlighting, snippets and language configuration for the Aryan programming language (.ary).",
+  "version": "1.0.0",
+  "publisher": "AryanM24",
+  "license": "MIT",
+  "author": "Aryan",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AryanM24/aryan"
+  },
+  "homepage": "https://github.com/AryanM24/aryan",
+  "bugs": {
+    "url": "https://github.com/AryanM24/aryan/issues"
+  },
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "keywords": [
+    "aryan",
+    "ary",
+    "syntax",
+    "highlighting"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "aryan",
+        "aliases": ["Aryan", "aryan"],
+        "extensions": [".ary"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "aryan",
+        "scopeName": "source.aryan",
+        "path": "./syntaxes/aryan.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "aryan",
+        "path": "./snippets/aryan.json"
+      }
+    ]
+  }
+}
