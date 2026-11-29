@@ -487,8 +487,9 @@ the core forms above, and the type system and run time are unchanged.
   (string, int, float, identifier, `yep`/`nope`/`true`/`false`, `nothing`, `[`, `not`),
   the rest of the line is a comma-separated list of ternary-level expressions used as the
   call arguments: `say "total", n + 1` is `say("total", n + 1)`. Note `-` or `(` after the
-  name do not start a command (`say (1)` is an ordinary call). A bare `say` with nothing
-  after it is just a name, not a call.
+  name do not start a command (`say (1)` is an ordinary call). A bare `say`, `shout` or
+  `print` on its own line (and not a variable) is the call with no arguments, which prints
+  an empty line.
 - **Habit words.** `let var const mut func def function struct class match switch raise
   throw` give their "that isn't aryan" error only at the start of a statement when followed
   by an identifier. Elsewhere they are ordinary names.
