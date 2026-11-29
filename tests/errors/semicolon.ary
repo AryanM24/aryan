@@ -1,0 +1,3 @@
+# expect: doesn't need semicolons
+x := 5;
+shout(x)

@@ -1,0 +1,52 @@
+# maps: insertion order, optional lookup, counting, copy-on-write
+brew m = {"b": 2, "a": 1}
+m["c"] = 3
+shout(m)
+shout(m["a"])
+shout(m["zzz"])
+shout(m["zzz"] ?? 0)
+shout(m.keys)
+shout(m.values)
+shout(m.len)
+shout(m.has("a"))
+shout(m.has("q"))
+shout("a" in m)
+shout(m.get("b"))
+shout(m.remove("a"))
+shout(m.remove("a"))
+shout(m)
+m["b"] = 20
+m["c"] += 1
+shout(m)
+
+brew counts = {"seed": 0}
+chant w in "a b a c a b".words {
+  counts[w] += 1
+}
+shout(counts)
+
+brew scores = {"ann": 1}
+scores["bo"] += 10
+scores["bo"] += 5
+shout(scores)
+
+ik := {3: "three", 1: "one"}
+shout(ik)
+shout(ik[1])
+shout(ik[2] ?? "?")
+
+shout({"x": [1, 2], "y": [3]})
+
+brew m1 = {"k": 1}
+brew m2 = m1
+m2["k"] = 2
+m2["j"] = 5
+shout(m1)
+shout(m2)
+
+pq := {"p": 1, "q": 2}
+chant k, v in pq {
+  shout("{k}={v}")
+}
+total := m.values.sum
+shout(total)

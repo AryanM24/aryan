@@ -1,0 +1,4 @@
+# expect: missing
+perhaps yep {
+  shout(1)
+

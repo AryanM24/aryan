@@ -1,0 +1,6 @@
+# expect: only works in spells that can fail
+spell f(x: int) -> int {
+  perhaps x < 0 { oops "negative" }
+  x
+}
+shout(f(1))

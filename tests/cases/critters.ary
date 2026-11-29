@@ -1,0 +1,46 @@
+# critters: literals, copies, nesting, lists of critters
+critter Pos { x: int, y: int }
+critter Seg { a: Pos, b: Pos, w: float }
+critter Pt { x: float, y: float }
+
+spell shift(p: Pos, dx: int) -> Pos {
+  Pos { x: p.x + dx, y: p.y }
+}
+
+p := Pos { x: 1, y: 2 }
+shout(p)
+x := 7
+y := 8
+q := Pos { x, y }
+shout(q)
+shout(q.x + q.y)
+
+brew r = p
+r.x = 10
+shout(p)
+shout(r)
+shout(shift(p, 5))
+shout(p)
+
+s := Seg { a: p, b: q, w: 1.5 }
+shout(s)
+brew s2 = s
+s2.a.x = 99
+shout(s.a.x)
+shout(s2.a.x)
+shout(s2.w)
+
+shout(Pt { x: 1.0, y: 2.5 })
+
+ps := [Pos { x: 3, y: 1 }, Pos { x: 1, y: 5 }, Pos { x: 2, y: 2 }]
+shout(ps.sort_by(_.x))
+shout(ps.map(_.y).sum)
+shout(ps.sort_by_desc(_.y).first)
+shout(ps.map(_.x))
+shout(ps.filter(_.x > 1).len)
+shout(ps.map(|v| v.x * v.y))
+
+brew moved = ps[0]
+moved.y = 100
+shout(ps[0])
+shout(moved)

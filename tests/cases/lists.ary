@@ -1,0 +1,70 @@
+# lists: indexing, slices, mutation, copy-on-write value semantics
+xs := [10, 20, 30, 40, 50]
+shout(xs[0])
+shout(xs[-1])
+shout(xs[-2])
+shout(xs[1..3])
+shout(xs[..2])
+shout(xs[3..])
+shout(xs[1..100])
+shout(xs.len)
+shout(xs.first)
+shout(xs.last)
+shout(xs.get(9))
+shout(xs.get(2))
+shout(xs ++ [60])
+shout(30 in xs)
+shout(35 in xs)
+shout(xs.index_of(40))
+shout(xs.index_of(41))
+shout(xs.contains(20))
+shout(xs.take(2))
+shout(xs.drop(2))
+shout(xs.reverse)
+shout(["a", "b"])
+shout([[1, 2], [3]])
+shout([[1, 2], [3]].flatten)
+shout((1..=7).chunk(3))
+r := 1..5
+shout(r)
+shout(range(5))
+shout(range(2, 8, 2))
+shout(fill(3, 7))
+shout(linspace(0.0, 1.0, 3))
+
+# copies are independent
+brew a = [1, 2, 3]
+brew b = a
+b.push(9)
+shout(a)
+shout(b)
+a[0] = 100
+shout(a)
+shout(b)
+shout(b.pop())
+shout(b)
+
+spell bump(ys: [int]) -> [int] {
+  brew zs = ys
+  zs.push(99)
+  zs
+}
+orig := [1, 2]
+shout(bump(orig))
+shout(orig)
+
+brew grid = [[0, 0], [0, 0]]
+grid[1][0] = 5
+shout(grid)
+brew g2 = grid
+g2[0][0] = 7
+shout(grid)
+shout(g2)
+
+brew e = [1]
+shout(e.pop())
+shout(e.pop())
+e.push(4)
+e.push(5)
+e.clear()
+shout(e.len)

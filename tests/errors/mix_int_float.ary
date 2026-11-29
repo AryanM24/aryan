@@ -1,0 +1,2 @@
+# expect: never mix ints and floats
+shout(1 + 2.5)

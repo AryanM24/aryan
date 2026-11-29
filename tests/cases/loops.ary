@@ -1,0 +1,47 @@
+# every flavor of chant, plus spin, bail and skip
+chant i in 0..3 { whisper("{i},") }
+shout("")
+chant i in 1..=3 { whisper("{i},") }
+shout("")
+chant x in [10, 20, 30] { whisper("{x + 1},") }
+shout("")
+chant i, x in ["a", "b", "c"] { shout("{i}:{x}") }
+pq := {"one": 1, "two": 2}
+chant k, v in pq { shout("{k}={v}") }
+chant k in pq { whisper(k) }
+shout("")
+chant c in "héy" { shout(c) }
+chant i in 5..5 { shout("never") }
+
+brew n = 0
+brew acc = ""
+spin n < 10 {
+  n += 1
+  perhaps n == 2 { skip }
+  perhaps n == 5 { bail }
+  acc = acc ++ str(n)
+}
+shout(acc)
+shout(n)
+
+chant i in 1..=3 {
+  chant j in 1..=3 {
+    perhaps j > i { bail }
+    whisper("{i * j},")
+  }
+}
+shout("")
+
+brew total = 0
+chant i in 1..=100 {
+  perhaps i % 2 == 0 { skip }
+  total += i
+}
+shout(total)
+
+brew k2 = 3
+spin k2 > 0 {
+  whisper(k2)
+  k2 -= 1
+}
+shout("")

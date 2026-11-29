@@ -1,0 +1,11 @@
+# to_json (compact form)
+critter P { x: int, y: int }
+shout(to_json(5))
+shout(to_json(2.5))
+shout(to_json("hi"))
+shout(to_json(yep))
+shout(to_json([1, 2, 3]))
+shout(to_json(["a", "b"]))
+shout(to_json({"a": [1], "b": [2, 3]}))
+shout(to_json(P { x: 1, y: 2 }))
+shout(to_json([[1], [2, 3]]))

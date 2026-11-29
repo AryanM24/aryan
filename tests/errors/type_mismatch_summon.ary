@@ -1,0 +1,3 @@
+# expect: expected `int`, but this is `str`
+summon x: int = "hello"
+shout(x)

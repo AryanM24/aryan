@@ -1,0 +1,5 @@
+# expect: isn't aryan
+spell double(x: int) -> int {
+  return x * 2
+}
+shout(double(4))

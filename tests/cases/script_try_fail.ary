@@ -1,0 +1,14 @@
+# top-level code behaves like a spell that can fail: an uncaught oops ends the run
+spell risky(n: int) -> !int {
+  perhaps n > 2 { oops "too big: {n}" }
+  n * 10
+}
+
+shout("start")
+a := try risky(1)
+shout("a = {a}")
+b := try risky(2)
+shout("b = {b}")
+c := try risky(3)
+shout("c = {c}")
+shout("unreachable")

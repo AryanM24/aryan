@@ -1,0 +1,20 @@
+# display formats for strings inside containers and critters, plus type_of
+critter Person { name: str, age: int }
+
+shout("plain")
+shout(["a", "b"])
+shout([["a"], ["b", "c"]])
+shout({"k": ["v"]})
+shout(Person { name: "Ada", age: 36 })
+shout(str([1, 2]))
+shout(str({"a": 1}))
+shout(str(["a"]))
+shout("list: {["x", "y"]}")
+shout(yep)
+shout([yep, nope])
+shout(type_of(5))
+shout(type_of(2.5))
+shout(type_of("s"))
+shout(type_of(yep))
+shout(type_of([1, 2]))
+shout(its_giving(7))

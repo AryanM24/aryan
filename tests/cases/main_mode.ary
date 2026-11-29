@@ -1,0 +1,15 @@
+# a file may define spell main() -> ! instead of using script mode
+spell helper(n: int) => n * 2
+
+spell main() -> ! {
+  shout("in main")
+  x := helper(21)
+  shout(x)
+  chant i in 1..=3 { whisper(i) }
+  shout("")
+  peek v = parse_int("77") { shout("parsed {v}") } otherwise e { shout("bad") }
+  y := try parse_int("5")
+  shout(y + 1)
+  z := try parse_int("nope")
+  shout("never printed {z}")
+}

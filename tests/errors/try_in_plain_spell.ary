@@ -1,0 +1,6 @@
+# expect: passes an oops up to the caller
+spell f(s: str) -> int {
+  n := try parse_int(s)
+  n
+}
+shout(f("1"))

@@ -1,0 +1,60 @@
+# optionals, results, try, ??, peek, oops
+spell half(n: int) -> ?int {
+  perhaps n % 2 != 0 { yeet nothing }
+  n / 2
+}
+
+spell quarter(n: int) -> ?int {
+  h := try half(n)
+  q := try half(h)
+  q
+}
+
+spell checked_div(a: int, b: int) -> !int {
+  perhaps b == 0 { oops "division by zero: {a} / {b}" }
+  a / b
+}
+
+spell calc(a: int, b: int, c: int) -> !int {
+  x := try checked_div(a, b)
+  y := try checked_div(x, c)
+  y + 1
+}
+
+spell touch(n: int) -> ! {
+  perhaps n < 0 { oops "negative: {n}" }
+}
+
+shout(half(10))
+shout(half(7))
+shout(half(7) ?? -1)
+shout(half(2) ?? 0)
+shout(half(3) ?? half(4) ?? 99)
+shout(quarter(12))
+shout(quarter(6))
+shout(quarter(5))
+
+peek v = calc(100, 5, 2) { shout("ok {v}") } otherwise err { shout("err {err}") }
+peek v = calc(1, 0, 2) { shout("ok {v}") } otherwise err { shout("err {err}") }
+peek v = calc(10, 5, 0) { shout("ok {v}") } otherwise err { shout("err {err}") }
+peek _ = touch(5) { shout("fine") } otherwise err { shout(err) }
+peek _ = touch(-5) { shout("fine") } otherwise err { shout(err) }
+peek v = half(8) { shout("half is {v}") } otherwise e { shout("odd") }
+peek v = half(9) { shout("half is {v}") } otherwise e { shout("odd") }
+
+shout(parse_int("42") ?? 0)
+shout(parse_int("4x2") ?? 0)
+shout(parse_int("abc") ?? -1)
+shout(parse_float("2.5") ?? 0.0)
+shout(calc(9, 3, 1) ?? 0)
+shout(calc(9, 0, 1) ?? 0)
+shout(is_number("12.5"))
+shout(is_number("x1"))
+shout([7, 8].first)
+shout([7, 8].last)
+shout("abc".find("c") ?? -1)
+
+chant s in ["10", "x", "30"] {
+  total := (parse_int(s) ?? 0) + 1
+  shout(total)
+}

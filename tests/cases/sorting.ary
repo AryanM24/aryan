@@ -1,0 +1,21 @@
+# sorting, uniqueness, tallies, grouping
+xs := [5, 2, 8, 2, 9, 1]
+shout(xs.sort)
+shout(xs.sort_desc)
+shout(xs)
+shout(xs.unique.sort)
+shout([2.5, -1.0, 2.0].sort)
+shout([1, 2, 3].reverse)
+words := ["pear", "fig", "banana", "kiwis"]
+shout(words.sort)
+shout(words.sort_desc)
+shout(words.sort_by(_.len))
+shout(words.sort_by_desc(_.len))
+shout(words.sort_by(|w| w.ord))
+shout("a b a c a b".words.tally)
+shout([3, 3, 1].tally)
+shout((1..=8).group_by(_ % 3))
+shout(words.group_by(_.len))
+t := "x y x".words.tally
+shout(t["x"])
+shout(t["nope"] ?? 0)

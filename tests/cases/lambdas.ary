@@ -1,0 +1,41 @@
+# lambdas, placeholders, pipelines, closures
+spell make_adder(n: int) -> spell(int) -> int { |x| x + n }
+spell apply(f: spell(int) -> int, x: int) => f(f(x))
+
+add3 := make_adder(3)
+shout(add3(4))
+sq := |x: int| x * x
+shout(sq(9))
+mul := |a: int, b: int| a * b
+shout(mul(6, 7))
+
+xs := [1, 2, 3, 4, 5, 6]
+shout(xs.map(_ * 10))
+shout(xs.filter(_ % 2 == 0))
+shout(reduce(xs, 0, _ + _))
+shout(xs |> filter(_ > 2) |> map(_ ^ 2))
+shout(xs |> map(_ + 1) |> sum)
+shout(xs |> sum)
+shout(xs |> take(2))
+shout("abc" |> upper)
+shout([3, 1, 2] |> sort |> reverse)
+shout(xs.sort_by(|x| -x))
+
+# closures capture by value
+brew k = 2
+by_k := |x: int| x * k
+k = 50
+shout(by_k(10))
+shout(k)
+
+shout(apply(|x| x + 10, 1))
+shout(apply(sq, 3))
+shout(nest(2, 5, _ * 2))
+shout(nest_list(1, 4, |x| x * 3))
+shout(nest_list(100, 3, _ / 2))
+
+# lambda using an outer binding and a method call
+words := ["apple", "fig", "kiwi"]
+shout(words.map(|w| w.upper))
+shout(words.map(_.len))
+shout(words.filter(|w| w.len > 3))

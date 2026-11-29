@@ -1,0 +1,17 @@
+plain
+["a", "b"]
+[["a"], ["b", "c"]]
+{"k": ["v"]}
+Person { name: "Ada", age: 36 }
+[1, 2]
+{"a": 1}
+["a"]
+list: ["x", "y"]
+yep
+[yep, nope]
+int
+float
+str
+bool
+[int]
+int

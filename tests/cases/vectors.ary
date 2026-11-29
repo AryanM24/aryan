@@ -1,0 +1,30 @@
+# vectorized math and boolean masks
+xs := [1, 2, 3, 4, 5]
+shout(xs * 2)
+shout(xs + 10)
+shout(xs + xs)
+shout(xs * xs)
+shout(xs - 1)
+shout(-xs)
+shout(xs ^ 2)
+shout((1..=5)^2)
+shout(xs > 3)
+shout(xs[xs > 3])
+m1 := xs > 1
+m2 := xs < 5
+shout(m1 and m2)
+shout(xs[m1 and m2])
+shout((xs > 2).sum)
+fs := [1.5, 2.5]
+shout(fs * 2.0)
+shout(fs + fs)
+shout(fs ^ 2)
+shout(sqrt([4.0, 9.0]))
+shout(abs([-1, 2, -3]))
+shout(sum(xs * xs))
+shout(sum((1..=10)^2))
+shout(dot(xs, xs))
+ys := [10, 20, 30]
+shout(ys - [1, 2, 3])
+shout(ys[ys >= 20])
+shout(ys[ys > 100])

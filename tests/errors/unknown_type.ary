@@ -1,0 +1,3 @@
+# expect: unknown type
+spell f(x: strng) -> int { 1 }
+shout(f("a"))

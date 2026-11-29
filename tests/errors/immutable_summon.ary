@@ -1,0 +1,4 @@
+# expect: so it can't change
+summon y: int = 1
+y += 1
+shout(y)

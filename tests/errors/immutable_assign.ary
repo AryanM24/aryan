@@ -1,0 +1,4 @@
+# expect: so it can't change
+x := 5
+x = 6
+shout(x)

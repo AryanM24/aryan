@@ -1,0 +1,7 @@
+# expect: nobody handles the oops
+spell risky(x: int) -> !int {
+  perhaps x < 0 { oops "negative" }
+  x
+}
+risky(5)
+shout("done")

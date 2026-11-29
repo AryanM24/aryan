@@ -1,0 +1,53 @@
+# ternary, implicit return, => inference, short-circuit, if/else chains
+spell sign(n: int) -> str {
+  perhaps n < 0 { yeet "neg" }
+  perhaps n == 0 { yeet "zero" }
+  "pos"
+}
+spell abs_val(n: int) => n < 0 ? -n : n
+spell fact(n: int) -> int { n <= 1 ? 1 : n * fact(n - 1) }
+spell hi => shout("hi there")
+spell area(w: float, h: float) => w * h
+spell classify(n: int) -> str {
+  perhaps n % 15 == 0 { yeet "fizzbuzz" }
+  perhaps n % 5 == 0 { yeet "buzz" }
+  perhaps n % 3 == 0 { yeet "fizz" }
+  str(n)
+}
+spell boom() -> bool {
+  shout("boom evaluated")
+  yep
+}
+
+shout(sign(-4))
+shout(sign(0))
+shout(sign(9))
+shout(abs_val(-9))
+shout(abs_val(4))
+shout(fact(10))
+hi()
+shout(area(2.0, 3.5))
+shout(classify(15))
+shout(classify(10))
+shout(classify(9))
+shout(classify(7))
+
+x := 5
+shout(x > 3 ? "big" : "small")
+shout(x > 30 ? "big" : x > 4 ? "medium" : "small")
+shout(yep and not nope)
+
+shout(nope and boom())
+shout(yep or boom())
+shout(yep and boom())
+
+n := 7
+perhaps n > 10 { shout("large") } otherwise perhaps n > 5 { shout("medium") } otherwise { shout("small") }
+perhaps n > 100 {
+  shout("huge")
+} otherwise {
+  shout("not huge")
+}
+brew grade = "?"
+perhaps n >= 9 { grade = "A" } otherwise perhaps n >= 7 { grade = "B" } otherwise { grade = "C" }
+shout(grade)

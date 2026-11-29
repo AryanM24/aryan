@@ -1,0 +1,20 @@
+Pos { x: 1, y: 2 }
+Pos { x: 7, y: 8 }
+15
+Pos { x: 1, y: 2 }
+Pos { x: 10, y: 2 }
+Pos { x: 6, y: 2 }
+Pos { x: 1, y: 2 }
+Seg { a: Pos { x: 1, y: 2 }, b: Pos { x: 7, y: 8 }, w: 1.5 }
+1
+99
+1.5
+Pt { x: 1.0, y: 2.5 }
+[Pos { x: 1, y: 5 }, Pos { x: 2, y: 2 }, Pos { x: 3, y: 1 }]
+8
+Pos { x: 1, y: 5 }
+[3, 1, 2]
+2
+[3, 5, 4]
+Pos { x: 3, y: 1 }
+Pos { x: 3, y: 100 }

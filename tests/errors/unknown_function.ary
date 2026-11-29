@@ -1,0 +1,2 @@
+# expect: unknown spell `frobnicate`
+shout(frobnicate(3))
