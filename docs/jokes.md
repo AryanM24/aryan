@@ -145,18 +145,6 @@ Returns a random `yep` or `nope`. Industry-standard decision making.
 perhaps vibe_check() { shout("we ship it") } otherwise { shout("we do not ship it") }
 ```
 
-### `delulu(b)`
-
-Always returns `yep`, no matter what you believe. `delulu(nope)` is `yep`. It is the only function in the standard library that is never wrong about its own confidence.
-
-### `npc()`
-
-A random line of NPC dialogue. "I used to be an adventurer like you."
-
-```aryan
-shout(npc())
-```
-
 ### `yap(n)`
 
 `n` words of meaningless corporate/gen-z filler. Surprisingly useful as fake test data.
@@ -171,12 +159,13 @@ shout(words.len)
 
 ## Social
 
-### `rizz(s)`
+### `mog(a, b)`
 
-Title Cases the text and appends ` 😏`.
+Puts two values head to head and returns whichever one mogs the other. It also announces the result on stderr (`🗿 7 mogs 3`). Numbers are judged by size. Everything else (strings, lists, critters) is judged by `aura`, so the outcome is deterministic and has nothing to do with merit.
 
 ```aryan
-shout(rizz("hello there"))      # Hello There 😏
+shout(mog(3, 7))                       # 🗿 7 mogs 3   then prints 7
+winner := mog("aryan", "everyone else")
 ```
 
 ### `aura(x)`
@@ -212,4 +201,4 @@ touch_grass(1000)
 
 ## A note on seriousness
 
-All of these are deterministic where they say they are (`aura`, `based`, `mid`, ...) and random where they say they are (`cook`, `vibe_check`, `npc`, `yap`, the tattoo flash). Use `seed(n)` for repeatable chaos.
+All of these are deterministic where they say they are (`aura`, `based`, `mid`, ...) and random where they say they are (`cook`, `vibe_check`, `yap`, the tattoo flash). Use `seed(n)` for repeatable chaos.

@@ -233,9 +233,7 @@ All real, all working. The stories behind them are in [jokes.md](jokes.md).
 | `sus(xs) -> [T]` | The outliers: values more than 2 standard deviations from the mean. | `sus([1, 2, 1, 2, 1, 2, 100])` |
 | `cook(xs) -> [T]` | A shuffled copy. | `[1, 2, 3].cook` |
 | `vibe_check() -> bool` | Random `yep` or `nope`. | `vibe_check()` |
-| `delulu(b) -> bool` | Always `yep`, whatever you believe. | `delulu(nope)` is `yep` |
-| `rizz(s) -> str` | Title Case plus ` 😏`. | `rizz("hello there")` |
-| `npc() -> str` | A random NPC dialogue line. | `npc()` |
+| `mog(a, b) -> T` | Returns whichever value mogs the other (numbers by size, anything else by aura) and announces it on stderr. | `mog(3, 7)` is `7` |
 | `yap(n) -> str` | `n` words of filler. | `yap(5)` |
 | `aura(x) -> int` | Deterministic aura score from -9999 to 9999. | `aura("aryan")` |
 | `bet() -> bool` | Prints `bet.` and returns `yep`. | `bet()` |

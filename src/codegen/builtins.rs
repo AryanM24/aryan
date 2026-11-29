@@ -29,13 +29,13 @@ pub(crate) const BUILTINS: &[&str] = &[
     "exists", "input", "args", "env", "exit", "now", "clock", "sleep",
     // the important ones
     "Tatted", "fr", "no_cap", "skill_issue", "bruh", "mid", "sigma", "goat", "flop", "highkey", "lowkey", "based",
-    "unbased", "sus", "cook", "vibe_check", "delulu", "rizz", "npc", "yap", "aura", "bet", "ratio", "touch_grass",
+    "unbased", "sus", "cook", "vibe_check", "mog", "yap", "aura", "bet", "ratio", "touch_grass",
 ];
 
 /// One-argument builtins that automatically map over lists (Wolfram's "Listable").
 const LISTABLE: &[&str] = &[
     "abs", "sqrt", "floor", "ceil", "round", "log", "log10", "exp", "sin", "cos", "tan", "even", "odd", "upper",
-    "lower", "highkey", "lowkey", "trim", "rizz", "to_float", "to_int", "chr", "ord", "based", "parse_int",
+    "lower", "highkey", "lowkey", "trim", "to_float", "to_int", "chr", "ord", "based", "parse_int",
     "parse_float", "is_number", "Tatted",
 ];
 
@@ -366,14 +366,13 @@ impl Compiler {
                     t => return Err(ge(format!("`len` works on strings, lists and maps, not `{}`", t.name()), args[0].pos)),
                 }
             }
-            "upper" | "highkey" | "lower" | "lowkey" | "trim" | "rizz" | "based" => {
+            "upper" | "highkey" | "lower" | "lowkey" | "trim" | "based" => {
                 arity(n == 1, "1 ingredient")?;
                 let c = self.expr_as(&args[0], &Ty::Str)?;
                 let f = match name {
                     "upper" | "highkey" => "ar_upper",
                     "lower" | "lowkey" => "ar_lower",
                     "trim" => "ar_trim",
-                    "rizz" => "ar_rizz",
                     _ => "ar_base64",
                 };
                 (format!("{f}({c})"), Ty::Str)
@@ -971,14 +970,22 @@ impl Compiler {
                 arity(n == 0, "no ingredients")?;
                 ("((ar_rand_u64() & 1) != 0)".into(), Ty::Bool)
             }
-            "delulu" => {
-                arity(n == 1, "1 ingredient")?;
-                let (c, _) = self.expr(&args[0], None)?;
-                (format!("({{ (void)({c}); true; }})"), Ty::Bool)
-            }
-            "npc" => {
-                arity(n == 0, "no ingredients")?;
-                ("ar_npc()".into(), Ty::Str)
+            "mog" => {
+                // `mog(a, b)`: whoever mogs the other wins. Numbers by size, everything else by aura.
+                arity(n == 2, "2 ingredients")?;
+                let (ac, at) = self.arg(&args[0])?;
+                let bc = self.expr_as(&args[1], &at)?;
+                let (x, y, w, win, lose) = (self.tmp(), self.tmp(), self.tmp(), self.tmp(), self.tmp());
+                let tc = self.cty(&at)?;
+                let cond = if at.is_num() {
+                    format!("{x} >= {y}")
+                } else {
+                    let (rx, ry) = (self.inner_repr(x.clone(), &at, pos)?, self.inner_repr(y.clone(), &at, pos)?);
+                    format!("ar_aura({rx}) >= ar_aura({ry})")
+                };
+                let (dw, dl) = (self.display(win.clone(), &at, pos)?, self.display(lose.clone(), &at, pos)?);
+                let msg = format!("ar_concat(ar_concat(ar_concat(AR_LIT(\"\\xf0\\x9f\\x97\\xbf \"), {dw}), AR_LIT(\" mogs \")), {dl})");
+                (format!("({{ {tc} {x} = {ac}; {tc} {y} = {bc}; bool {w} = {cond}; {tc} {win} = {w} ? {x} : {y}; {tc} {lose} = {w} ? {y} : {x}; ar_eprint({msg}); {win}; }})"), at)
             }
             "yap" => {
                 arity(n == 1, "1 ingredient (how many words)")?;

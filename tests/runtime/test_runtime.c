@@ -1133,15 +1133,8 @@ static void test_jokes(void) {
     int64_t e = ar_aura(S(""));
     CHECK(e >= -9999 && e <= 9999 && e == ar_aura((ar_str){0}));
 
-    CHECK_STR(ar_rizz(S("hello world")), "Hello World \xf0\x9f\x98\x8f");
-    CHECK_STR(ar_rizz(S("")), " \xf0\x9f\x98\x8f");
-    CHECK_STR(ar_rizz(S("  a  b")), "  A  B \xf0\x9f\x98\x8f");
-    CHECK_STR(ar_rizz(S("ALREADY big")), "ALREADY Big \xf0\x9f\x98\x8f");
-    CHECK_STR(ar_rizz(S("1abc")), "1abc \xf0\x9f\x98\x8f");
 
     ar_seed(1);
-    ar_str npc = ar_npc();
-    CHECK(npc.len > 10);
     ar_str yap = ar_yap(5);
     CHECK(ar_words(yap).len == 5);
     CHECK(ar_yap(0).len == 0);

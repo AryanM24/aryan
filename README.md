@@ -41,7 +41,7 @@ That is a whole program. Save it as `taste.ary` and run `aryan taste.ary`.
 | Wolfram-style terseness | `xs \|> filter(_ > 2) \|> sum`. One line does what other languages need a page for. |
 | Data-crunching batteries | `read_csv`, `group_by`, `tally`, `mean`, `median`, `stddev`, `percentile`, `table`, `bars`, and more are built in. |
 | Friendly errors | Compile errors point at the spot, suggest fixes, and translate habits (`fn` becomes `spell`, `return` becomes `yeet`). |
-| Fun | `spell`, `chant`, `brew`, `yeet`, and builtins like `rizz`, `aura`, `sus`, and `Tatted`. |
+| Fun | `spell`, `chant`, `brew`, `yeet`, and builtins like `mog`, `aura`, `sus`, and `Tatted`. |
 
 ## Install
 
@@ -149,7 +149,7 @@ Aryan ships builtins that are real, working, and mostly unnecessary. See [docs/j
 | `no_cap(cond, msg)` | Assertion. Fails with `🧢 cap detected`. |
 | `skill_issue(msg)` | Crashes on purpose. |
 | `sus(xs)` | Returns the outliers. |
-| `rizz(s)` | Title Cases text and adds a smirk. |
+| `mog(a, b)` | Returns whoever mogs the other, and announces it. |
 | `aura(x)` | A deterministic, scientifically meaningless aura score. |
 | `yap(n)` | `n` words of corporate filler. Great fake test data. |
 

@@ -15,7 +15,7 @@ Initial release.
 - Script mode: top-level statements run without a `main` spell.
 - Copy-on-write reference-counted lists and maps with value semantics.
 - Standard library: output and conversion, math, text, lists, stats, maps, files, CSV, `table`, and `bars`.
-- Joke builtins, including `Tatted`, `fr`, `no_cap`, `skill_issue`, `bruh`, `sus`, `cook`, `rizz`, `aura`, and `yap`.
+- Joke builtins, including `Tatted`, `fr`, `no_cap`, `skill_issue`, `bruh`, `sus`, `cook`, `mog`, `aura`, and `yap`.
 - Friendly compile errors with hints, and runtime panics with line numbers.
 - Test suite (`cargo test`), examples, benchmarks, and documentation under `docs/`.
 

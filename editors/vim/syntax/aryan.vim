@@ -4,7 +4,7 @@
 " License: MIT
 
 if exists("b:current_syntax")
-  finish
+ finish
 endif
 
 syn keyword aryanTodo contained TODO FIXME XXX NOTE
@@ -41,7 +41,7 @@ syn keyword aryanBuiltin product mean median stddev variance percentile argmin a
 syn keyword aryanBuiltin cumsum diff normalize dot keys values has remove read_file
 syn keyword aryanBuiltin write_file append_file read_lines read_csv parse_csv to_csv table
 syn keyword aryanBuiltin bars exists input args env exit now clock sleep
-syn keyword aryanJoke Tatted fr no_cap skill_issue bruh mid sigma goat flop highkey lowkey based unbased sus cook vibe_check delulu rizz npc yap aura bet ratio touch_grass its_giving
+syn keyword aryanJoke Tatted fr no_cap skill_issue bruh mid sigma goat flop highkey lowkey based unbased sus cook vibe_check mog yap aura bet ratio touch_grass its_giving
 
 " Numbers
 syn match aryanNumber "\<\d[0-9_]*\>"

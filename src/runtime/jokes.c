@@ -63,23 +63,6 @@ static ar_str ar_tatted(ar_str s) {
     return ar_sb_done(&b);
 }
 
-static const char *const ar_npc_lines[] = {
-    "I used to be an adventurer like you, then I took a null pointer to the knee.",
-    "Nice weather we're having. Must be the fresh air from all those compiled binaries.",
-    "Have you heard? They say Aryan has no null. Spooky.",
-    "Stay a while and listen. Actually no, I have a standup in 5.",
-    "You've been coding for 9 hours. Have you considered touch_grass()?",
-    "I sell potions. Mostly cold brew. +10 focus, -3 sleep.",
-    "Your code compiled on the first try? ...that's how they get you.",
-    "I'm just here so I don't get fined.",
-    "Wanna see my collection of semicolons? Aryan doesn't need them anymore.",
-    "Hello there. I have exactly one line of dialogue and this is it.",
-};
-static ar_str ar_npc(void) {
-    const char *s = ar_npc_lines[ar_rand_u64() % (sizeof ar_npc_lines / sizeof ar_npc_lines[0])];
-    return AR_STR(s, (int64_t)strlen(s));
-}
-
 static const char *const ar_yap_words[] = {
     "basically", "literally", "lowkey", "synergy", "vibes", "actually", "honestly", "bro", "the", "data",
     "pipeline", "blockchain", "circle", "back", "fr", "unironically", "kinda", "deadass", "leverage", "moment",
@@ -100,19 +83,6 @@ static ar_str ar_yap(int64_t n) {
 static int64_t ar_aura(ar_str s) {
     uint64_t h = ar_hash(&s, AR_STR);
     return (int64_t)(h % 19999) - 9999;
-}
-
-static ar_str ar_rizz(ar_str s) {
-    ar_sb b = {0};
-    bool start = true;
-    for (int64_t i = 0; i < s.len; i++) {
-        char c = s.ptr[i];
-        if (start && c >= 'a' && c <= 'z') c -= 32;
-        start = ar_isspace(c);
-        ar_sb_byte(&b, c);
-    }
-    ar_sb_addc(&b, " \xf0\x9f\x98\x8f");
-    return ar_sb_done(&b);
 }
 
 static AR_NORETURN void ar_skill_issue(ar_str msg, int line) {

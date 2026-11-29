@@ -13,8 +13,8 @@ shout(cook(xs).len)
 
 shout(highkey("quiet"))
 shout(lowkey("LOUD"))
-shout(rizz("hello there"))
-shout(delulu(nope))
+champ := mog("aryan", "everyone else")   # prints who mogs who
+shout("winner: {champ}")
 shout(ratio(3, 4))
 
 secret := based("aryan rocks")
@@ -22,7 +22,6 @@ shout(secret)
 shout(unbased(secret) ?? "?")
 
 shout(vibe_check())
-shout(npc())
 shout(yap(6))
 shout(aura("aryan"))
 shout(bet())
