@@ -246,7 +246,8 @@ impl Compiler {
                 let (c, t) = self.arg(&args[0])?;
                 match t {
                     Ty::Int => (c, Ty::Int),
-                    Ty::Float | Ty::Bool => (format!("((int64_t)({c}))"), Ty::Int),
+                    Ty::Float => (format!("ar_f2i({c}, {line})"), Ty::Int),
+                    Ty::Bool => (format!("((int64_t)({c}))"), Ty::Int),
                     t => return Err(ge(format!("`to_int` needs a float, but this is `{}`", t.name()), args[0].pos)
                         .hint("to read a number out of text, use `parse_int(s)`")),
                 }
@@ -272,7 +273,7 @@ impl Compiler {
                 let (c, t) = self.arg(&args[0])?;
                 match t {
                     Ty::Int => (c, Ty::Int),
-                    Ty::Float => (format!("((int64_t){name}({c}))"), Ty::Int),
+                    Ty::Float => (format!("ar_f2i({name}({c}), {line})"), Ty::Int),
                     t => return Err(ge(format!("`{name}` needs a number, not `{}`", t.name()), args[0].pos)),
                 }
             }

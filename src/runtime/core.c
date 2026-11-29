@@ -1,7 +1,9 @@
 /* ==== Aryan runtime: core ====
  * The runtime is pasted at the top of every compiled program.
  * Everything is `static` so the C compiler can inline and strip what isn't used. */
-#define _POSIX_C_SOURCE 200809L
+/* expose the full POSIX + platform APIs (clock_gettime, sigaltstack, ...) */
+#define _DEFAULT_SOURCE
+#define _DARWIN_C_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
@@ -11,6 +13,7 @@
 #include <math.h>
 #include <time.h>
 #include <errno.h>
+#include <unistd.h>
 
 enum { AR_INT = 0, AR_FLOAT = 1, AR_BOOL = 2, AR_STR = 3 };
 
@@ -32,6 +35,14 @@ static void *ar_xmalloc(size_t n) {
     void *p = malloc(n ? n : 1);
     if (!p) ar_oom();
     return p;
+}
+/* n * size, refusing to wrap around (a wrapped size would allocate too little) */
+static size_t ar_size(size_t n, size_t size, size_t extra) {
+    if (size && n > (SIZE_MAX - extra) / size) {
+        fputs("aryan: that's too big to fit in memory\n", stderr);
+        exit(102);
+    }
+    return n * size + extra;
 }
 static void *ar_xrealloc(void *p, size_t n) {
     p = realloc(p, n ? n : 1);
@@ -246,6 +257,46 @@ static int64_t ar_random_int(int64_t lo, int64_t hi, int line) {
 }
 
 /* ---- time ---- */
+/* float -> int without C undefined behaviour: nan and out-of-range values panic */
+static int64_t ar_f2i(double x, int line) {
+    if (!(x >= -9223372036854775808.0 && x < 9223372036854775808.0))
+        ar_panic(line, "can't turn %g into an int (it doesn't fit in 64 bits)", x);
+    return (int64_t)x;
+}
+
+/* deep recursion overflows the stack; say so instead of a bare segfault */
+#include <signal.h>
+#if defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define AR_HAS_ASAN 1
+#endif
+#endif
+#if defined(__SANITIZE_ADDRESS__)
+#define AR_HAS_ASAN 1
+#endif
+static void ar_on_crash(int sig) {
+    (void)sig;
+    static const char msg[] = "\n\xf0\x9f\x92\xa5 aryan panic: the program crashed (stack overflow - most likely a spell that calls itself forever)\n";
+    fflush(stdout);
+    if (write(2, msg, sizeof msg - 1) < 0) {}
+    _exit(101);
+}
+static void ar_install_crash_handler(void) {
+#ifndef AR_HAS_ASAN
+    static char altstack[1 << 16];
+    stack_t ss = {0};
+    ss.ss_sp = altstack;
+    ss.ss_size = sizeof altstack;
+    if (sigaltstack(&ss, NULL) != 0) return;
+    struct sigaction sa;
+    memset(&sa, 0, sizeof sa);
+    sa.sa_handler = ar_on_crash;
+    sa.sa_flags = SA_ONSTACK;
+    sigaction(SIGSEGV, &sa, NULL);
+    sigaction(SIGBUS, &sa, NULL);
+#endif
+}
+
 static double ar_clock(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);

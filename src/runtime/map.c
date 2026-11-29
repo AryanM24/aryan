@@ -43,9 +43,9 @@ static ar_mbuf *ar_mbuf_new(int kind, size_t vsz, int64_t cap) {
     b->cap = cap;
     b->hcap = 16;
     while (b->hcap < cap * 2) b->hcap *= 2;
-    b->idx = calloc((size_t)b->hcap, sizeof(int64_t));
-    b->keys = ar_xmalloc((size_t)cap * ar_ksz(kind));
-    b->vals = ar_xmalloc((size_t)cap * (vsz ? vsz : 1));
+    b->idx = calloc(ar_size((size_t)b->hcap, 1, 0), sizeof(int64_t));
+    b->keys = ar_xmalloc(ar_size((size_t)cap, ar_ksz(kind), 0));
+    b->vals = ar_xmalloc(ar_size((size_t)cap, vsz ? vsz : 1, 0));
     b->alive = ar_xmalloc((size_t)cap);
     if (!b->idx) ar_oom();
     return b;

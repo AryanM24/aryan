@@ -1,0 +1,42 @@
+# every bug that was found and fixed gets a test here, so it stays fixed
+
+# returning a chant loop variable must copy it (it used to alias the original list)
+spell first_row(grid: [[int]]) -> [int] {
+  chant r in grid { yeet r }
+  []
+}
+grid := [[1], [1]]
+brew r = first_row(grid)
+r[0] = 42
+shout("{grid} {r}")
+
+# `..=` up to the largest int ends instead of wrapping forever
+brew hits = 0
+chant i in 9223372036854775806..=9223372036854775807 { hits += 1 }
+shout(hits)
+shout((9223372036854775806..=9223372036854775807).len)
+
+# arguments and operands run left to right on every C compiler
+spell p(x: int) -> int {
+  whisper("{x} ")
+  x
+}
+spell add(a: int, b: int) => a + b
+shout(add(p(3), p(4)))
+shout(p(1) - p(2))
+
+# a `=>` spell can pass a `!` result straight through
+spell save(n: int) -> ! {
+  perhaps n < 0 { oops "negative" }
+}
+spell save_twice(n: int) -> ! => save(n)
+peek _ = save_twice(-1) { shout("saved") } otherwise e { shout("oops: {e}") }
+
+# precedence: `not` is looser than `==`, `??` is tighter than `>`
+shout(not 1 == 2)
+summon m: ?int = 5
+shout(m ?? 0 > 2)
+
+# float -> int conversion of a finite value still works
+shout(to_int(-2.9))
+shout(round(2.5))

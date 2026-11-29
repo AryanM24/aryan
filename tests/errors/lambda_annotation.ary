@@ -1,0 +1,2 @@
+# expect: is annotated as `str`, but here it will be given a `int`
+shout([1, 2].map(|x: str| x))

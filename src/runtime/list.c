@@ -16,7 +16,7 @@ typedef struct { bool ok; ar_list val; ar_str err; } res_list_list_str;
 
 static ar_list ar_list_alloc(int64_t cap, size_t esz) {
     if (cap < 1) cap = 1;
-    ar_lbuf *b = ar_xmalloc(sizeof(ar_lbuf) + (size_t)cap * esz);
+    ar_lbuf *b = ar_xmalloc(ar_size((size_t)cap, esz, sizeof(ar_lbuf)));
     b->rc = 1;
     b->cap = cap;
     return (ar_list){b, 0};
@@ -37,7 +37,7 @@ static void ar_list_unique(ar_list *l, int64_t need, size_t esz, ar_retain_fn er
         if (l->b->cap >= need) return;
         int64_t nc = l->b->cap * 2;
         if (nc < need) nc = need;
-        l->b = ar_xrealloc(l->b, sizeof(ar_lbuf) + (size_t)nc * esz);
+        l->b = ar_xrealloc(l->b, ar_size((size_t)nc, esz, sizeof(ar_lbuf)));
         l->b->cap = nc;
         return;
     }
@@ -163,6 +163,16 @@ static ar_list ar_range(int64_t a, int64_t b, int64_t step, int line) {
     ar_list l = ar_list_alloc(n, sizeof(int64_t));
     for (int64_t i = 0; i < n; i++) AR_LDATA(l, int64_t)[i] = (int64_t)((uint64_t)a + (uint64_t)i * (uint64_t)step);
     l.len = n;
+    return l;
+}
+/* a..=b as a list, without overflowing when b is the largest int */
+static ar_list ar_range_incl(int64_t a, int64_t b, int line) {
+    if (b < a) return (ar_list){0};
+    uint64_t n = (uint64_t)b - (uint64_t)a + 1;
+    if (n == 0 || n > (uint64_t)INT64_MAX) ar_panic(line, "that range has too many numbers to fit in a list");
+    ar_list l = ar_list_alloc((int64_t)n, sizeof(int64_t));
+    for (uint64_t i = 0; i < n; i++) AR_LDATA(l, int64_t)[i] = (int64_t)((uint64_t)a + i);
+    l.len = (int64_t)n;
     return l;
 }
 static ar_list ar_linspace(double a, double b, int64_t n) {

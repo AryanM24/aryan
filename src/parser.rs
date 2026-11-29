@@ -352,7 +352,7 @@ impl Parser {
 
     // ---------- expressions ----------
     // precedence (low -> high):
-    //   |>   ?:   ??   or   and   comparisons/in   ..   + - ++   * / %   unary   ^   postfix
+    //   |>   ?:   or   and   not   comparisons/in   ??   ..   + - ++   * / %   unary   ^   postfix
 
     fn expr(&mut self) -> R<Expr> {
         let mut l = self.ternary()?;
@@ -375,7 +375,7 @@ impl Parser {
     }
 
     fn ternary(&mut self) -> R<Expr> {
-        let c = self.coalesce()?;
+        let c = self.bin_level(0)?;
         if self.at(&Tok::Question) {
             let pos = self.pos();
             self.advance();
@@ -387,8 +387,9 @@ impl Parser {
         Ok(c)
     }
 
+    /// `a ?? b` binds tighter than comparisons, so `x ?? 0 > 2` is `(x ?? 0) > 2`
     fn coalesce(&mut self) -> R<Expr> {
-        let l = self.bin_level(0)?;
+        let l = self.bin_level(3)?;
         if self.at(&Tok::QQ) {
             let pos = self.pos();
             self.advance();
@@ -417,7 +418,15 @@ impl Parser {
             }
             return Ok(l);
         }
-        let mut l = self.bin_level(level + 1)?;
+        // `not` sits between `and` and comparisons, so `not a == b` is `not (a == b)`
+        if level == 2 && self.at(&Tok::Not) {
+            let pos = self.pos();
+            self.advance();
+            let e = self.bin_level(2)?;
+            return Ok(Expr { kind: ExprKind::Unary(UnOp::Not, Box::new(e)), pos });
+        }
+        let next = |p: &mut Self| if level == 2 { p.coalesce() } else { p.bin_level(level + 1) };
+        let mut l = next(self)?;
         loop {
             use BinOp::*;
             let op = match (level, self.peek()) {
@@ -440,7 +449,7 @@ impl Parser {
             };
             let pos = self.pos();
             self.advance();
-            let r = self.bin_level(level + 1)?;
+            let r = next(self)?;
             l = Expr { kind: ExprKind::Binary(op, Box::new(l), Box::new(r)), pos };
         }
         Ok(l)

@@ -174,7 +174,7 @@ pub fn cc(c_code: &str, out: &Path, safe: bool) -> Result<(), String> {
         let mut cmd = Command::new(compiler);
         cmd.args(["-std=gnu11", "-fwrapv", "-w"]);
         if safe {
-            cmd.args(["-O1", "-g", "-fno-omit-frame-pointer", "-fsanitize=address,undefined", "-fno-sanitize-recover=all"]);
+            cmd.args(["-O1", "-g", "-fno-omit-frame-pointer", "-fsanitize=address,undefined,float-cast-overflow", "-fno-sanitize-recover=all"]);
         } else {
             cmd.arg("-O2");
         }

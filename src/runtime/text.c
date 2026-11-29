@@ -203,6 +203,7 @@ static res_float ar_parse_float(ar_str s0) {
     char *end;
     double v = strtod(buf, &end);
     if (end == buf || (int64_t)(end - buf) != s.len) goto bad; /* also rejects embedded NULs */
+    if (!isfinite(v)) goto bad; /* "1e999" overflows to inf */
     return (res_float){.ok = true, .val = v};
 bad:
     return (res_float){.ok = false, .err = ar_concat(ar_concat(AR_LIT("`"), s0), AR_LIT("` isn't a number"))};

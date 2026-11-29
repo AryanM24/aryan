@@ -161,8 +161,11 @@ impl Compiler {
                 };
                 let ac = self.expr_as(a, &Ty::Int)?;
                 let bc = self.expr_as(b, &Ty::Int)?;
-                let bc = if *inclusive { format!("({bc}) + 1") } else { bc };
-                (format!("ar_range({ac}, {bc}, 1, {})", pos.line), Ty::list(Ty::Int))
+                if *inclusive {
+                    (format!("ar_range_incl({ac}, {bc}, {})", pos.line), Ty::list(Ty::Int))
+                } else {
+                    (format!("ar_range({ac}, {bc}, 1, {})", pos.line), Ty::list(Ty::Int))
+                }
             }
             ExprKind::Lambda(params, body) => match want {
                 Some(Ty::Fn(ps, r)) => {
@@ -443,7 +446,14 @@ impl Compiler {
                 _ => Err(ge(format!("`++` glues two lists (or strings) together, not `{}` and `{}`", lt.name(), rt.name()), pos)
                     .hint("to add one item, use `xs ++ [x]` or `xs.push(x)`")),
             },
-            _ => self.binary_codes(op, &lc, &lt, &rc, &rt, pos),
+            And | Or => self.binary_codes(op, &lc, &lt, &rc, &rt, pos),
+            _ => {
+                // evaluate the left side first on every C compiler
+                let (a, b) = (self.tmp(), self.tmp());
+                let (ac, bc) = (self.cty(&lt)?, self.cty(&rt)?);
+                let (code, t) = self.binary_codes(op, &a, &lt, &b, &rt, pos)?;
+                Ok((format!("({{ {ac} {a} = {lc}; {bc} {b} = {rc}; {code}; }})"), t))
+            }
         }
     }
 
@@ -548,7 +558,15 @@ impl Compiler {
         let mut ptys = vec![];
         for (i, p) in params.iter().enumerate() {
             let t = match (&p.ty, want_ps) {
-                (Some(te), _) => self.resolve(te)?,
+                (Some(te), Some(wp)) => {
+                    let t = self.resolve(te)?;
+                    if t != wp[i] {
+                        return Err(ge(format!("`{}` is annotated as `{}`, but here it will be given a `{}`", p.name, t.name(), wp[i].name()), p.pos)
+                            .hint(format!("change the annotation to `{}: {}`, or leave it off", p.name, wp[i].name())));
+                    }
+                    t
+                }
+                (Some(te), None) => self.resolve(te)?,
                 (None, Some(wp)) => wp[i].clone(),
                 (None, None) => {
                     let shown = if p.name.starts_with("__p") { "_".to_string() } else { p.name.clone() };
@@ -693,7 +711,19 @@ impl Compiler {
                 let c = self.expr_as(a, t)?;
                 codes.push(self.retain_if_place(c, t, a)?);
             }
-            return Ok((format!("g_{name}({})", codes.join(", ")), sig.ret));
+            if codes.len() < 2 {
+                return Ok((format!("g_{name}({})", codes.join(", ")), sig.ret));
+            }
+            // arguments are evaluated left to right on every C compiler
+            let mut s = String::from("({");
+            let mut names = vec![];
+            for (c, t) in codes.iter().zip(&sig.params) {
+                let v = self.tmp();
+                s += &format!(" {} {v} = {c};", self.cty(t)?);
+                names.push(v);
+            }
+            s += &format!(" g_{name}({}); }})", names.join(", "));
+            return Ok((s, sig.ret));
         }
         if self.pending.contains(name) {
             return Err(self.unknown_name(name, pos, true));

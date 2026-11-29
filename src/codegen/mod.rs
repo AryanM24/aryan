@@ -67,6 +67,9 @@ struct Local {
     cname: String,
     ty: Ty,
     mutable: bool,
+    /// owns its value outright (a `summon`/`brew`/parameter), so `yeet x` can move it.
+    /// Loop variables and `peek` bindings point into a collection and must be copied.
+    owned: bool,
 }
 
 struct Capture {
@@ -285,7 +288,7 @@ pub fn compile(prog: &Program) -> R<String> {
         "    res_void r = g_main();\n    if (!r.ok) {\n        fflush(stdout);\n        fprintf(stderr, \"\\n\\xf0\\x9f\\x92\\xa5 main oopsed: %.*s\\n\", (int)r.err.len, r.err.ptr);\n        return 1;\n    }\n".to_string()
     };
     let entry = format!(
-        "int main(int argc, char **argv) {{\n    ar_argc = argc;\n    ar_argv = argv;\n    static char outbuf[1 << 16];\n    setvbuf(stdout, outbuf, _IOFBF, sizeof outbuf);\n{call_main}    fflush(stdout);\n    return 0;\n}}\n"
+        "int main(int argc, char **argv) {{\n    ar_install_crash_handler();\n    ar_argc = argc;\n    ar_argv = argv;\n    static char outbuf[1 << 16];\n    setvbuf(stdout, outbuf, _IOFBF, sizeof outbuf);\n{call_main}    fflush(stdout);\n    return 0;\n}}\n"
     );
     Ok(format!(
         "{RUNTIME}\n/* ---- types ---- */\n{}\n/* ---- prototypes ---- */\n{protos}{}\n/* ---- helpers ---- */\n{}\n/* ---- lambdas ---- */\n{}\n/* ---- spells ---- */\n{}{entry}",
@@ -501,7 +504,7 @@ impl Compiler {
     fn lookup_in(&mut self, k: usize, name: &str) -> Option<VarRef> {
         let frame = &self.frames[k];
         if let Some(l) = frame.scopes.iter().rev().find_map(|s| s.get(name)) {
-            return Some(VarRef { cname: l.cname.clone(), ty: l.ty.clone(), mutable: l.mutable, own_local: true });
+            return Some(VarRef { cname: l.cname.clone(), ty: l.ty.clone(), mutable: l.mutable, own_local: l.owned });
         }
         if let Some(c) = frame.captures.iter().find(|c| c.name == name) {
             return Some(VarRef { cname: format!("_env->{}", c.field), ty: c.ty.clone(), mutable: false, own_local: false });
@@ -519,7 +522,15 @@ impl Compiler {
         self.counter += 1;
         let cname = format!("{name}_{}", self.counter);
         let scope = self.frames.last_mut().unwrap().scopes.last_mut().unwrap();
-        scope.insert(name.to_string(), Local { cname: cname.clone(), ty, mutable });
+        scope.insert(name.to_string(), Local { cname: cname.clone(), ty, mutable, owned: true });
+        cname
+    }
+
+    /// A binding that views a value stored somewhere else (loop variables, `peek`).
+    pub(crate) fn declare_view(&mut self, name: &str, ty: Ty) -> String {
+        let cname = self.declare(name, ty, false);
+        let scope = self.frames.last_mut().unwrap().scopes.last_mut().unwrap();
+        scope.get_mut(name).unwrap().owned = false;
         cname
     }
 
@@ -633,7 +644,7 @@ impl Compiler {
         self.push_scope();
         self.indent += 1;
         for (name, ty, init) in binds {
-            let cn = self.declare(&name, ty.clone(), false);
+            let cn = self.declare_view(&name, ty.clone());
             let ct = self.cty(&ty)?;
             self.line(&format!("{ct} {cn} = {init};"));
         }
@@ -710,14 +721,15 @@ impl Compiler {
                 self.line(&format!("{code};"));
             }
             Stmt::Yeet(v, pos) => {
-                if self.lambda_depth > 0 {
-                    return Err(ge("`yeet` can't be used inside a lambda", *pos));
-                }
                 let ret = self.cur_ret.clone();
                 match v {
                     None if ret == Ty::Void => self.line("return;"),
                     None if ret.is_void_res() => self.line("return (res_void){.ok = true};"),
                     None => return Err(ge(format!("`yeet` needs a value here - this spell gives back `{}`", ret.name()), *pos)),
+                    Some(e) if ret.is_void_res() && self.expr(e, None)?.1.is_void_res() => {
+                        let (code, _) = self.expr(e, None)?;
+                        self.line(&format!("return {code};"));
+                    }
                     Some(e) if ret == Ty::Void || ret.is_void_res() => {
                         return Err(ge("this spell doesn't give back a value, so `yeet` can't carry one", e.pos)
                             .hint("add a return type like `-> int`, or just write `yeet`"))
@@ -817,11 +829,19 @@ impl Compiler {
             }
             let s = self.expr_as(a, &Ty::Int)?;
             let e = self.expr_as(b, &Ty::Int)?;
-            let (i, endv) = (self.tmp(), self.tmp());
-            let cmp = if *inclusive { "<=" } else { "<" };
-            self.line(&format!("for (int64_t {i} = {s}, {endv} = {e}; {i} {cmp} {endv}; {i}++) {{"));
-            self.loop_body(body, vec![(var.into(), Ty::Int, i)])?;
-            self.line("}");
+            let (i, startv, endv, k, n) = (self.tmp(), self.tmp(), self.tmp(), self.tmp(), self.tmp());
+            if *inclusive {
+                // count with an unsigned counter so `..=` the largest int can't wrap forever
+                self.line(&format!("{{ int64_t {startv} = {s}, {endv} = {e};"));
+                self.line(&format!("for (uint64_t {k} = 0, {n} = {startv} <= {endv} ? (uint64_t){endv} - (uint64_t){startv} + 1 : 0; {k} < {n}; {k}++) {{"));
+                self.line(&format!("    int64_t {i} = (int64_t)((uint64_t){startv} + {k});"));
+                self.loop_body(body, vec![(var.into(), Ty::Int, i)])?;
+                self.line("} }");
+            } else {
+                self.line(&format!("for (int64_t {i} = {s}, {endv} = {e}; {i} < {endv}; {i}++) {{"));
+                self.loop_body(body, vec![(var.into(), Ty::Int, i)])?;
+                self.line("}");
+            }
             return Ok(());
         }
         let (code, t) = self.expr(iter, None)?;
