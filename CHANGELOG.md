@@ -50,6 +50,8 @@ Writing the formal spec (`docs/semantics.md`) found 9 compiler bugs, which are a
 - A wrongly annotated lambda parameter compiled and misread its argument.
 - Operands and call arguments were evaluated in a different order by `clang` and `gcc`. They are now evaluated left to right everywhere.
 - `spell f() => g()` failed to compile when `g` returns `!`.
+- Critter literal fields were evaluated in an order the C compiler picked. They now run in the order they are written.
+- `xs[a..=9223372036854775807]` wrapped and gave an empty slice.
 
 ### Known limitations
 - Memory is still never freed. See `docs/roadmap.md`. A deep recursion that allocates can run out of memory before it overflows the stack.
