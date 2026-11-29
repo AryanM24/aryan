@@ -985,7 +985,7 @@ def run_aryan(aryan, path, safe, timeout=120):
 
 
 def check_source(aryan, src, expected, safe, tmpdir, tag):
-    path = os.path.join(tmpdir, tag + ".ary")
+    path = os.path.join(tmpdir, tag + ".aryan")
     with open(path, "w") as f:
         f.write(src)
     kind, out, err = run_aryan(aryan, path, safe)
@@ -1070,19 +1070,19 @@ def main():
             for fut in futs:
                 idx, tag, chunks, src, expected, res, out, err = fut.result()
                 if args.keep:
-                    with open(os.path.join(fails_dir, tag + ".ary"), "w") as f:
+                    with open(os.path.join(fails_dir, tag + ".aryan"), "w") as f:
                         f.write(src)
                 if res is None:
                     continue
                 failures += 1
                 base = os.path.join(fails_dir, tag)
-                with open(base + ".ary", "w") as f:
+                with open(base + ".aryan", "w") as f:
                     f.write(src)
                 with open(base + ".expected", "w") as f:
                     f.write(expected)
                 with open(base + ".actual", "w") as f:
                     f.write(out + ("\n--- stderr ---\n" + err if err else ""))
-                print("FAIL [%s] %s -> %s.ary" % (res, tag, base))
+                print("FAIL [%s] %s -> %s.aryan" % (res, tag, base))
                 if res == "mismatch":
                     el, al = expected.splitlines(), out.splitlines()
                     for n in range(max(len(el), len(al))):
@@ -1096,11 +1096,11 @@ def main():
                 if not args.no_reduce:
                     small = reduce_chunks(chunks, args.aryan, args.safe, tmpdir, tag, res)
                     msrc = render(small)
-                    with open(base + ".min.ary", "w") as f:
+                    with open(base + ".min.aryanan", "w") as f:
                         f.write(msrc)
                     with open(base + ".min.expected", "w") as f:
                         f.write(simulate(small))
-                    print("  reduced to %d of %d statements -> %s.min.ary" % (len(small), len(chunks), base))
+                    print("  reduced to %d of %d statements -> %s.min.aryanan" % (len(small), len(chunks), base))
     print("%d programs, %d failures (seed %d)" % (args.iters, failures, args.seed))
     return 1 if failures else 0
 

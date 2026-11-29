@@ -1,0 +1,5 @@
+# expect: was created inside a block
+x = 9
+if x > 3: label = "big"
+else: label = "small"
+say label

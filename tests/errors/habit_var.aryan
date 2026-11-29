@@ -1,0 +1,3 @@
+# expect: isn't aryan
+var n = 0
+shout(n)

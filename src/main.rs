@@ -14,16 +14,16 @@ use std::path::{Path, PathBuf};
 use std::process::{exit, Command};
 use std::time::Instant;
 
-const USAGE: &str = "aryan 1.1 - a terse, fast, data-crunching language
+const USAGE: &str = "aryan 1.2 - simple to learn, fast to run
 
 usage:
-  aryan <file.ary> [args]          compile + run
-  aryan run   <file.ary> [args]    compile + run
-  aryan build <file.ary> [-o out]  compile to a native binary
-  aryan emit  <file.ary>           print the generated C
-  aryan check <file.ary>           only type-check
-  aryan -e '<code>'                run a one-liner, e.g. aryan -e 'shout(sum((1..=100)^2))'
-  aryan repl                       interactive prompt
+  aryan                             start the interactive prompt
+  aryan new hello                   make hello.aryan with a starter program
+  aryan code.aryan                  run a program (same as `aryan run code.aryan`)
+  aryan build code.aryan [-o out]   make a native program you can share
+  aryan check code.aryan            only look for mistakes
+  aryan emit  code.aryan            show the C code it turns into
+  aryan -e 'say sum(1 to 100)'      run one line
   aryan version
 
 flags:
@@ -44,8 +44,8 @@ fn main() {
         safe = true;
     }
     let Some(first) = args.first() else {
-        eprint!("{USAGE}");
-        exit(2);
+        repl::run(safe);
+        return;
     };
     let (cmd, file, rest): (&str, String, Vec<String>) = match first.as_str() {
         "version" | "--version" | "-V" => {
@@ -58,6 +58,22 @@ fn main() {
         }
         "repl" => {
             repl::run(safe);
+            return;
+        }
+        "new" => {
+            let name = args.get(1).map(|s| s.as_str()).unwrap_or("hello");
+            let path = if name.ends_with(".aryan") || name.ends_with(".ary") { name.to_string() } else { format!("{name}.aryan") };
+            if Path::new(&path).exists() {
+                eprintln!("`{path}` already exists, so I left it alone");
+                exit(1);
+            }
+            let starter = "# run me with:  aryan PATH\n\nname = ask \"What's your name? \"\nif name = \"\": name = \"friend\"\nsay \"Hi, {name}!\"\n\nscores = [72, 95, 88, 61, 79]\nsay \"average score:\", scores.mean\nsay \"best score:\", scores.max ?? 0\n\nfor s in scores:\n    if s >= 90: say s, \"is an A\"\n    else if s >= 80: say s, \"is a B\"\n    else: say s, \"needs work\"\n"
+                .replace("PATH", &path);
+            if let Err(e) = std::fs::write(&path, starter) {
+                eprintln!("couldn't create `{path}`: {e}");
+                exit(1);
+            }
+            println!("made {path}. run it with:  aryan {path}");
             return;
         }
         "-e" => {
@@ -81,7 +97,15 @@ fn main() {
         (file.clone(), "<-e>".to_string())
     } else {
         let src = std::fs::read_to_string(&file).unwrap_or_else(|e| {
-            eprintln!("can't read `{file}`: {e}");
+            if !Path::new(&file).exists() {
+                let commands = ["run", "build", "check", "emit", "new", "repl", "version", "help"];
+                match error::did_you_mean(&file, commands.into_iter()) {
+                    Some(h) => eprintln!("there's no file called `{file}` - {h}"),
+                    None => eprintln!("there's no file called `{file}` (run `aryan help` to see what aryan can do)"),
+                }
+            } else {
+                eprintln!("can't read `{file}`: {e}");
+            }
             exit(2)
         });
         (src, file.clone())

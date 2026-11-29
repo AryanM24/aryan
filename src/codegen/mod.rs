@@ -95,6 +95,8 @@ pub(crate) struct VarRef {
 }
 
 pub struct Compiler {
+    /// names whose block ended, for the "it was created inside a block" hint
+    gone: HashSet<String>,
     structs: HashMap<String, StructInfo>,
     funcs: HashMap<String, Sig>,
     pending: HashSet<String>,
@@ -138,6 +140,7 @@ fn contains_break(b: &Block) -> bool {
 
 pub fn compile(prog: &Program) -> R<String> {
     let mut c = Compiler {
+        gone: HashSet::new(),
         structs: HashMap::new(),
         funcs: HashMap::new(),
         pending: HashSet::new(),
@@ -493,7 +496,9 @@ impl Compiler {
         self.frames.last_mut().unwrap().scopes.push(HashMap::new());
     }
     pub(crate) fn pop_scope(&mut self) {
-        self.frames.last_mut().unwrap().scopes.pop();
+        if let Some(scope) = self.frames.last_mut().unwrap().scopes.pop() {
+            self.gone.extend(scope.into_keys().filter(|n| !n.starts_with("__")));
+        }
     }
 
     pub(crate) fn lookup(&mut self, name: &str) -> Option<VarRef> {
@@ -558,6 +563,11 @@ impl Compiler {
         }
         let what = if as_call { "spell" } else { "name" };
         let e = ge(format!("unknown {what} `{name}`"), pos);
+        if !as_call && self.gone.contains(name) {
+            return e.hint(format!(
+                "`{name}` was created inside a block (like an `if` or a loop), so it disappeared when the block ended.\ncreate it before the block, for example `{name} = 0` or `{name} = \"\"`, then change it inside"
+            ));
+        }
         if let Some(h) = habit(name) {
             return e.hint(h);
         }
@@ -688,11 +698,17 @@ impl Compiler {
                 let cn = self.declare(name, t, *mutable);
                 self.line(&format!("{ct} {cn} = {code};"));
             }
+            // `x = 5` with no `x` yet simply creates it (changeable), like Python
+            Stmt::Assign { target: Expr { kind: ExprKind::Var(n), .. }, op: None, value, pos }
+                if self.lookup(n).is_none() && !self.funcs.contains_key(n) =>
+            {
+                return self.stmt(&Stmt::Let { name: n.clone(), mutable: true, ty: None, value: value.clone(), pos: *pos });
+            }
             Stmt::Assign { target, op, value, pos } => {
                 let (lv, ty, root, mutable) = self.lvalue(target)?;
                 if !mutable {
-                    return Err(ge(format!("`{root}` was summoned, so it can't change"), *pos)
-                        .hint(format!("make it changeable with `brew {root} = ...`")));
+                    return Err(ge(format!("`{root}` was made with `:=` or `summon`, so it can't change"), *pos)
+                        .hint(format!("create it with `{root} = ...` instead, and then it can change")));
                 }
                 let ct = self.cty(&ty)?;
                 match op {

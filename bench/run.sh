@@ -18,7 +18,7 @@ best() { # best wall time (seconds) of 3 runs of "$@"
 }
 
 for b in fib primes dataproc; do
-  "$ARYAN" build $b.ary -o "$OUT/$b-ary" >/dev/null
+  "$ARYAN" build $b.aryan -o "$OUT/$b-ary" >/dev/null
   rustc -C opt-level=3 -o "$OUT/$b-rs" $b.rs 2>/dev/null
 done
 

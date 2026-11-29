@@ -1,8 +1,8 @@
 {
   "name": "aryan-lang",
   "displayName": "Aryan",
-  "description": "Syntax highlighting, snippets and language configuration for the Aryan programming language (.ary).",
-  "version": "1.1.0",
+  "description": "Syntax highlighting, snippets and language configuration for the Aryan programming language (.aryan files).",
+  "version": "1.2.0",
   "publisher": "AryanM24",
   "license": "MIT",
   "author": "Aryan",
@@ -23,7 +23,7 @@
   ],
   "keywords": [
     "aryan",
-    "ary",
+    "aryan",
     "syntax",
     "highlighting"
   ],
@@ -32,7 +32,7 @@
       {
         "id": "aryan",
         "aliases": ["Aryan", "aryan"],
-        "extensions": [".ary"],
+        "extensions": [".aryan", ".ary"],
         "configuration": "./language-configuration.json"
       }
     ],

@@ -1,2 +1,2 @@
 " Aryan language filetype detection
-autocmd BufNewFile,BufRead *.ary setfiletype aryan
+autocmd BufNewFile,BufRead *.aryan,*.ary setfiletype aryan

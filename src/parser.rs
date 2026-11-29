@@ -18,7 +18,7 @@ type R<T> = Result<T, AryanError>;
 
 pub fn parse(src: &str) -> R<Program> {
     let toks = lex(src, Pos { line: 1, col: 1 })?;
-    Parser { toks, i: 0, no_struct: false }.program()
+    Parser { toks, i: 0, no_struct: false, in_cond: false }.program()
 }
 
 struct Parser {
@@ -26,6 +26,8 @@ struct Parser {
     i: usize,
     /// Inside `perhaps cond {` etc. `Name {` must not be read as a critter literal.
     no_struct: bool,
+    /// Inside an `if`/`while` condition, a single `=` means "equals".
+    in_cond: bool,
 }
 
 impl Parser {
@@ -145,7 +147,7 @@ impl Parser {
             self.expect(Tok::RParen, "to close the ingredient list")?;
         }
         let ret = if self.eat(&Tok::Arrow) { Some(self.ty()?) } else { None };
-        let arrow = self.at(&Tok::FatArrow);
+        let arrow = self.at(&Tok::FatArrow) || self.at(&Tok::Assign);
         let body = if arrow {
             let p = self.pos();
             self.advance();
@@ -213,10 +215,50 @@ impl Parser {
 
     // ---------- statements ----------
 
-    fn block(&mut self) -> R<Block> {
-        let open = self.expect(Tok::LBrace, "to start a block")?;
-        let saved = self.no_struct;
+    /// Column where the line holding token `idx` starts (its indentation).
+    fn line_indent(&self, idx: usize) -> usize {
+        let line = self.toks[idx].pos.line;
+        let mut j = idx;
+        while j > 0 && self.toks[j - 1].pos.line == line {
+            j -= 1;
+        }
+        self.toks[j].pos.col
+    }
+
+    /// `if x: say "hi"` or `if x:` followed by indented lines, like Python.
+    fn colon_block(&mut self) -> R<Block> {
+        let colon = self.pos();
+        let indent = self.line_indent(self.i);
+        self.advance();
+        let (saved, saved_cond) = (self.no_struct, self.in_cond);
         self.no_struct = false;
+        self.in_cond = false;
+        let mut stmts = Vec::new();
+        if self.same_line() && !self.at(&Tok::Eof) {
+            stmts.push(self.stmt()?);
+        } else {
+            while !self.at(&Tok::Eof) && self.pos().col > indent {
+                stmts.push(self.stmt()?);
+            }
+            if stmts.is_empty() {
+                return Err(AryanError::new("expected an indented block after `:`", colon)
+                    .hint("put the code on the same line, or on the next lines indented a bit more"));
+            }
+        }
+        self.no_struct = saved;
+        self.in_cond = saved_cond;
+        Ok(stmts)
+    }
+
+    fn block(&mut self) -> R<Block> {
+        if self.at(&Tok::Colon) {
+            return self.colon_block();
+        }
+        let open = self.expect(Tok::LBrace, "to start a block")
+            .map_err(|e| e.hint("start the block with `:` (then indent the lines) or with `{`"))?;
+        let (saved, saved_cond) = (self.no_struct, self.in_cond);
+        self.no_struct = false;
+        self.in_cond = false;
         let mut stmts = Vec::new();
         while !self.at(&Tok::RBrace) {
             if self.at(&Tok::Eof) {
@@ -226,15 +268,18 @@ impl Parser {
         }
         self.advance();
         self.no_struct = saved;
+        self.in_cond = saved_cond;
         Ok(stmts)
     }
 
     /// An expression where `Name {` is a block, not a critter literal.
     fn cond(&mut self) -> R<Expr> {
-        let saved = self.no_struct;
+        let (saved, saved_cond) = (self.no_struct, self.in_cond);
         self.no_struct = true;
+        self.in_cond = true;
         let e = self.expr();
         self.no_struct = saved;
+        self.in_cond = saved_cond;
         e
     }
 
@@ -252,6 +297,27 @@ impl Parser {
                 let value = self.expr()?;
                 Ok(Stmt::Let { name, mutable, ty, value, pos: npos })
             }
+            // `x: [int] = []` declares a changeable variable with a type
+            Tok::Ident(name) if matches!(self.peek_at(1), Tok::Colon) => {
+                self.advance();
+                self.advance();
+                let ty = Some(self.ty()?);
+                self.expect(Tok::Assign, "after the type").map_err(|e| e.hint(format!("give it a value: `{name}: int = 0`")))?;
+                let value = self.expr()?;
+                Ok(Stmt::Let { name, mutable: true, ty, value, pos })
+            }
+            // `repeat 3 times: say "hi"`
+            Tok::Ident(w) if w == "repeat" && !matches!(self.peek_at(1), Tok::LParen) => {
+                self.advance();
+                let count = self.cond()?;
+                if matches!(self.peek(), Tok::Ident(t) if t == "times") {
+                    self.advance();
+                }
+                let body = self.block()?;
+                let zero = Expr { kind: ExprKind::Int(0), pos };
+                let iter = Expr { kind: ExprKind::Range(Some(Box::new(zero)), Some(Box::new(count)), false), pos };
+                Ok(Stmt::For { var: "__repeat".into(), var2: None, iter, body })
+            }
             Tok::Ident(name) if matches!(self.peek_at(1), Tok::ColonEq) => {
                 self.advance();
                 self.advance();
@@ -268,6 +334,7 @@ impl Parser {
                 Ok(Stmt::Oops(self.expr()?, pos))
             }
             Tok::Perhaps => self.if_stmt(),
+            Tok::Elif => Err(AryanError::new("`elif` needs an `if` before it", pos)),
             Tok::Spin => {
                 self.advance();
                 let cond = self.cond()?;
@@ -309,7 +376,8 @@ impl Parser {
             }
             Tok::Spell => Err(AryanError::new("spells can only be defined at the top level", pos)
                 .hint("for a little inline spell use a lambda: `f := |x: int| x * 2`")),
-            Tok::Ident(w) if is_statement_habit(&w) => Err(self.habit_error(&w, pos)),
+            // `let x = 5` / `var x = 5`: a habit from another language (but `var = 7` is a fine name)
+            Tok::Ident(w) if is_statement_habit(&w) && matches!(self.peek_at(1), Tok::Ident(_)) => Err(self.habit_error(&w, pos)),
             _ => {
                 let target = self.expr()?;
                 let op = match self.peek() {
@@ -335,10 +403,13 @@ impl Parser {
     }
 
     fn if_stmt(&mut self) -> R<Stmt> {
-        self.expect(Tok::Perhaps, "")?;
+        // `if` / `perhaps` or `elif`
+        self.advance();
         let cond = self.cond()?;
         let then = self.block()?;
-        let els = if self.eat(&Tok::Otherwise) {
+        let els = if self.at(&Tok::Elif) {
+            Some(vec![self.if_stmt()?])
+        } else if self.eat(&Tok::Otherwise) {
             if self.at(&Tok::Perhaps) {
                 Some(vec![self.if_stmt()?])
             } else {
@@ -410,6 +481,13 @@ impl Parser {
         if level == 3 {
             // ranges: a..b, a..=b (non-associative)
             let l = self.bin_level(4)?;
+            // `1 to 10` is the same as `1..=10`
+            if matches!(self.peek(), Tok::Ident(t) if t == "to") && self.same_line() {
+                let pos = self.pos();
+                self.advance();
+                let end = self.bin_level(4)?;
+                return Ok(Expr { kind: ExprKind::Range(Some(Box::new(l)), Some(Box::new(end)), true), pos });
+            }
             if matches!(self.peek(), Tok::DotDot | Tok::DotDotEq) {
                 let pos = self.pos();
                 let inclusive = matches!(self.advance(), Tok::DotDotEq);
@@ -429,7 +507,18 @@ impl Parser {
         let mut l = next(self)?;
         loop {
             use BinOp::*;
+            // `x is 5`, `x is not 5`
+            if level == 2 && self.at(&Tok::Is) {
+                let pos = self.pos();
+                self.advance();
+                let op = if self.eat(&Tok::Not) { Ne } else { Eq };
+                let r = next(self)?;
+                l = Expr { kind: ExprKind::Binary(op, Box::new(l), Box::new(r)), pos };
+                continue;
+            }
             let op = match (level, self.peek()) {
+                // inside a condition, `if x = 5:` can only mean "equals"
+                (2, Tok::Assign) if self.in_cond => Eq,
                 (0, Tok::Or) => Or,
                 (1, Tok::And) => And,
                 (2, Tok::EqEq) => Eq,
@@ -534,10 +623,19 @@ impl Parser {
             Tok::Nothing => ExprKind::Nothing,
             Tok::Str(parts) => ExprKind::Str(self.interp(parts)?),
             Tok::Ident(name) => {
-                if is_statement_habit(&name) {
-                    return Err(self.habit_error(&name, pos));
-                }
-                if self.at(&Tok::LParen) && self.same_line() {
+                let command = matches!(name.as_str(), "say" | "shout" | "whisper" | "print" | "ask");
+                let starts_value = matches!(
+                    self.peek(),
+                    Tok::Str(_) | Tok::Int(_) | Tok::Float(_) | Tok::Ident(_) | Tok::Yep | Tok::Nope | Tok::Nothing | Tok::LBracket | Tok::Not
+                );
+                if command && starts_value && self.same_line() {
+                    let mut args = vec![self.ternary()?];
+                    while self.at(&Tok::Comma) && self.same_line() {
+                        self.advance();
+                        args.push(self.ternary()?);
+                    }
+                    ExprKind::Call(name, args)
+                } else if self.at(&Tok::LParen) && self.same_line() {
                     ExprKind::Call(name, self.args()?)
                 } else if self.at(&Tok::LBrace)
                     && self.same_line()
@@ -671,7 +769,7 @@ impl Parser {
                 StrPart::Lit(s) => Ok(InterpPart::Lit(s)),
                 StrPart::Code(code, pos) => {
                     let toks = lex(&code, pos)?;
-                    let mut sub = Parser { toks, i: 0, no_struct: false };
+                    let mut sub = Parser { toks, i: 0, no_struct: false, in_cond: false };
                     let e = sub.expr()?;
                     if !sub.at(&Tok::Eof) {
                         return Err(AryanError::new(

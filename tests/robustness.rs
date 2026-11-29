@@ -27,6 +27,8 @@ const FRAGMENTS: &[&str] = &[
     "perhaps ", "otherwise ", "chant ", " in ", "peek ", "brew ", "summon ", "oops ", "x", "xs", "0", "-1",
     "9223372036854775807", "1.5", "[]", "{}", "|x| x", "spell(int) -> int", "?int", "!", "[int]", "{str: int}",
     "\n", " ", "é", "🖋️", "\t", "Tatted(", "mog(", "map(", "_ * 2",
+    ":", ":\n    ", "\n  ", "if ", "else ", "else if ", "elif ", "while ", "for ", " to ", "repeat ", " times",
+    "say ", "ask ", " is ", " is not ", " = ", "return ", "fn ", "true", "false", "x: int = ",
 ];
 
 fn mutate(rng: &mut Rng, src: &str) -> String {
@@ -74,14 +76,14 @@ fn compiler_never_crashes_on_mangled_programs() {
     for dir in ["examples", "tests/cases"] {
         for e in std::fs::read_dir(root.join(dir)).unwrap() {
             let p = e.unwrap().path();
-            if p.extension().is_some_and(|x| x == "ary") {
+            if p.extension().is_some_and(|x| x == "aryan" || x == "ary") {
                 seeds.push(std::fs::read_to_string(p).unwrap());
             }
         }
     }
     let iters: usize = std::env::var("ARYAN_FUZZ_ITERS").ok().and_then(|v| v.parse().ok()).unwrap_or(1500);
     let mut rng = Rng(0x9e3779b97f4a7c15);
-    let tmp = std::env::temp_dir().join(format!("aryan-robust-{}.ary", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("aryan-robust-{}.aryan", std::process::id()));
     let mut crashes = vec![];
     for i in 0..iters {
         let src = mutate(&mut rng, &seeds[i % seeds.len()]);

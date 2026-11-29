@@ -27,7 +27,7 @@ jobs:
         shell: bash
         run: |
           set -e
-          for f in examples/*.ary; do
+          for f in examples/*.aryan; do
             target/release/aryan check "$f"
           done
 

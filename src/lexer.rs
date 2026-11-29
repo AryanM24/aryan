@@ -19,7 +19,7 @@ pub enum Tok {
     Ident(String),
     // keywords
     Spell, Summon, Brew, Yeet, Perhaps, Otherwise, Spin, Chant, In, Bail, Skip,
-    Yep, Nope, Nothing, Oops, Try, Peek, Critter, And, Or, Not,
+    Yep, Nope, Nothing, Oops, Try, Peek, Critter, And, Or, Not, Elif, Is,
     // punctuation
     LParen, RParen, LBrace, RBrace, LBracket, RBracket, Comma, Colon, ColonEq, Dot, DotDot, DotDotEq,
     Arrow, FatArrow, Pipe, PipeGt, Plus, PlusPlus, Minus, Star, Slash, Percent, Caret,
@@ -42,6 +42,10 @@ fn keyword(s: &str) -> Option<Tok> {
         "in" => In, "bail" => Bail, "skip" => Skip, "yep" => Yep, "nope" => Nope,
         "nothing" => Nothing, "oops" => Oops, "try" => Try, "peek" => Peek,
         "critter" => Critter, "and" => And, "or" => Or, "not" => Not,
+        // plain-English spellings of the same keywords, so beginners can write what they expect
+        "if" => Perhaps, "else" => Otherwise, "elif" => Elif, "while" => Spin, "for" => Chant,
+        "return" => Yeet, "break" => Bail, "continue" => Skip, "true" => Yep, "false" => Nope,
+        "fn" => Spell, "is" => Is,
         _ => return None,
     })
 }
@@ -54,7 +58,7 @@ impl Tok {
             Perhaps => "perhaps", Otherwise => "otherwise", Spin => "spin", Chant => "chant",
             In => "in", Bail => "bail", Skip => "skip", Yep => "yep", Nope => "nope",
             Nothing => "nothing", Oops => "oops", Try => "try", Peek => "peek",
-            Critter => "critter", And => "and", Or => "or", Not => "not",
+            Critter => "critter", And => "and", Or => "or", Not => "not", Elif => "elif", Is => "is",
             LParen => "(", RParen => ")", LBrace => "{", RBrace => "}", LBracket => "[",
             RBracket => "]", Comma => ",", Colon => ":", ColonEq => ":=", Pipe => "|", PipeGt => "|>",
             PlusPlus => "++", Caret => "^", Dot => ".", DotDot => "..", DotDotEq => "..=", Arrow => "->",

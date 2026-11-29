@@ -6,7 +6,7 @@ use super::*;
 
 pub(crate) const BUILTINS: &[&str] = &[
     // output & conversion
-    "shout", "whisper", "str", "to_json", "parse_int", "parse_float", "to_float", "to_int", "is_number", "type_of",
+    "shout", "say", "print", "whisper", "ask", "str", "to_json", "parse_int", "parse_float", "to_float", "to_int", "is_number", "type_of",
     "its_giving",
     // math
     "abs", "sqrt", "floor", "ceil", "round", "log", "log10", "exp", "sin", "cos", "tan", "even", "odd", "pow", "min",
@@ -199,15 +199,34 @@ impl Compiler {
 
         let r: (String, Ty) = match name {
             // ---------- output & conversion ----------
-            "shout" | "whisper" => {
-                arity(n <= 1, "1 ingredient")?;
-                let s = if n == 0 {
-                    c_lit("")
-                } else {
+            // `say "total:", n` prints the values separated by spaces
+            "shout" | "say" | "print" | "whisper" => {
+                let mut parts = vec![];
+                for a in args {
+                    let (c, t) = self.arg(a)?;
+                    parts.push(self.display(c, &t, a.pos)?);
+                }
+                let s = match parts.len() {
+                    0 => c_lit(""),
+                    1 => parts.pop().unwrap(),
+                    _ => {
+                        let b = self.tmp();
+                        let adds: Vec<String> = parts.iter().map(|p| format!("ar_sb_add(&{b}, {p});")).collect();
+                        format!("({{ ar_sb {b} = {{0}}; {} ar_sb_done(&{b}); }})", adds.join(" ar_sb_byte(&{b}, ' '); ").replace("{b}", &b))
+                    }
+                };
+                (format!("ar_print({s}, {})", name != "whisper"), Ty::Void)
+            }
+            // `name = ask "What's your name? "` (empty text at the end of input)
+            "ask" => {
+                arity(n <= 1, "0 or 1 ingredients (a question)")?;
+                let q = if n == 1 {
                     let (c, t) = self.arg(&args[0])?;
                     self.display(c, &t, args[0].pos)?
+                } else {
+                    c_lit("")
                 };
-                (format!("ar_print({s}, {})", name == "shout"), Ty::Void)
+                ("({ ar_print(Q, false); opt_str _a = ar_input(); _a.has ? _a.val : AR_LIT(\"\"); })".replace("Q", &q), Ty::Str)
             }
             "str" => {
                 arity(n == 1, "1 ingredient")?;

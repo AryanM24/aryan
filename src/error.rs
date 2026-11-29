@@ -59,23 +59,13 @@ impl AryanError {
 /// Returns a friendly hint pointing at the aryan way.
 pub fn habit(word: &str) -> Option<&'static str> {
     Some(match word {
-        "let" | "var" | "const" => "aryan writes `x := 5` or `summon x = 5` (or `brew x = 5` if it changes)",
+        "let" | "var" | "const" => "just write `x = 5` (or `x := 5` if it should never change)",
         "mut" => "aryan writes `brew x = ...` for values that change",
-        "fn" | "func" | "def" | "function" => "aryan writes `spell name(a: int) -> int { ... }`",
-        "return" => "aryan `yeet`s values: `yeet x` (or just end the spell with the value)",
-        "if" => "aryan writes `perhaps cond { ... }`",
-        "else" | "elif" => "aryan writes `otherwise { ... }` / `otherwise perhaps cond { ... }`",
-        "while" | "loop" => "aryan writes `spin cond { ... }`",
-        "for" => "aryan writes `chant i in 0..10 { ... }`",
-        "break" => "aryan `bail`s out of loops",
-        "continue" => "aryan `skip`s to the next loop round",
+        "func" | "def" | "function" => "write `fn name(a: int) -> int: ...` (or `spell`)",
         "struct" | "class" => "aryan writes `critter Name { field: type }`",
         "match" | "switch" => "not in aryan v1 yet - use `perhaps` / `otherwise perhaps`",
         "raise" | "throw" => "aryan writes `oops \"message\"` (only inside spells returning `!T`)",
-        "true" => "aryan says `yep`",
-        "false" => "aryan says `nope`",
         "null" | "nil" | "None" | "undefined" => "aryan says `nothing` (and only `?T` types can be `nothing`)",
-        "print" | "println" | "printf" | "puts" => "aryan `shout`s: `shout(...)` (newline) or `whisper(...)` (no newline)",
         "panic" => "aryan says `oops \"message\"` from a spell returning `!T`",
         "lambda" => "aryan lambdas look like `|x| x * 2` - or just `_ * 2` inside a call",
         "self" | "this" => "aryan has no methods, but `x.spell(y)` calls `spell(x, y)`",
@@ -87,9 +77,8 @@ pub fn habit(word: &str) -> Option<&'static str> {
 pub fn is_statement_habit(word: &str) -> bool {
     matches!(
         word,
-        "let" | "var" | "const" | "mut" | "fn" | "func" | "def" | "function" | "return" | "if"
-            | "else" | "elif" | "while" | "loop" | "for" | "break" | "continue" | "struct"
-            | "class" | "match" | "switch" | "raise" | "throw"
+        "let" | "var" | "const" | "mut" | "func" | "def" | "function" | "struct" | "class" | "match"
+            | "switch" | "raise" | "throw"
     )
 }
 

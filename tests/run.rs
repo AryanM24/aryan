@@ -11,7 +11,7 @@ fn files_in(dir: &str) -> Vec<PathBuf> {
         .map(|rd| {
             rd.filter_map(|e| e.ok())
                 .map(|e| e.path())
-                .filter(|p| p.extension().map(|x| x == "ary").unwrap_or(false))
+                .filter(|p| p.extension().map(|x| x == "aryan" || x == "ary").unwrap_or(false))
                 .collect()
         })
         .unwrap_or_default();
